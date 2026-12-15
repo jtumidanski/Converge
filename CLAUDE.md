@@ -27,7 +27,7 @@ Repository root (what CI runs):
 - `go test -race -count=1 -tags integration ./...`
 - `go vet ./...`
 - `go tool golangci-lint run` (pinned via the `tool` directive; no separate install)
-- `CGO_ENABLED=0 go build ./...`
+- `CGO_ENABLED=0 go build ./...` (still compiles because go-sqlite3 becomes a stub; hosted mode needs cgo and `db.Open` fails fast without it)
 
 **Frontend** (cwd = `apps/frontend`):
 - `npm ci`

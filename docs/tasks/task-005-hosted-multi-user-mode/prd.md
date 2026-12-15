@@ -320,6 +320,13 @@ departure is bounded: SQLite holds **only** users, login sessions, per-user prov
 configuration, and lockout counters. Review sessions remain `session.json` files on disk
 and `internal/session` keeps its current storage responsibility.
 
+> **Amended 2026-12-15:** superseded. CI died under `go test -race` because `modernc.org/sqlite`
+> (148 MB of translated source) drove a cold run to ~6.5 GB versus ~1.5 GB on `main`. The project
+> now uses `github.com/mattn/go-sqlite3` (cgo). `CGO_ENABLED=0 go build ./...` still passes because
+> the driver compiles to a stub; hosted mode requires a cgo build (the Docker image) and fails fast
+> at startup otherwise. Release tarballs stay `CGO_ENABLED=0` and are standalone-only. The text
+> above is kept as the original record.
+
 The database lives at `CONVERGE_DATABASE_PATH` (default `/data/converge.db`) and is opened
 with `journal_mode=WAL`, `busy_timeout=5000`, and `foreign_keys=ON`. `MaxOpenConns` is 1:
 the workload is a handful of small queries per request, and serialising them removes

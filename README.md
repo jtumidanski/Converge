@@ -121,6 +121,14 @@ provider configuration stored encrypted in a small SQLite database.
 ignored variables, never their values) — each user configures their own
 providers after registering.
 
+**Hosted mode requires a cgo-enabled build.** The SQLite driver
+(`mattn/go-sqlite3`) is cgo. The Docker image is built with cgo and supports
+hosted mode. The release tarballs are cross-compiled with `CGO_ENABLED=0` and
+are standalone-only: starting one with `CONVERGE_MODE=hosted` fails
+immediately at startup with an error saying hosted mode requires a cgo-enabled
+build. Building from source for hosted mode needs `CGO_ENABLED=1` and a C
+compiler.
+
 The minimum to turn it on is two variables: a mode flag and a master
 encryption key.
 

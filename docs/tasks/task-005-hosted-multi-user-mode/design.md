@@ -199,6 +199,13 @@ operators. (iii) gives all of it, and a `.db` file an operator can inspect with 
 `modernc.org/sqlite` is mandatory over `mattn/go-sqlite3`: `CGO_ENABLED=0 go build ./...`
 is a required gate and the Docker image is built without a C toolchain.
 
+> **Amended 2026-12-15:** superseded. CI died under `go test -race` because `modernc.org/sqlite`
+> (148 MB of translated source) drove a cold run to ~6.5 GB versus ~1.5 GB on `main`. The project
+> now uses `github.com/mattn/go-sqlite3` (cgo). `CGO_ENABLED=0 go build ./...` still passes because
+> the driver compiles to a stub; hosted mode requires a cgo build (the Docker image) and fails fast
+> at startup otherwise. Release tarballs stay `CGO_ENABLED=0` and are standalone-only. The text
+> above is kept as the original record.
+
 Worth naming explicitly: `go.mod` currently has **zero non-tool runtime dependencies**.
 This task adds two — `modernc.org/sqlite` and `golang.org/x/crypto` (argon2). That is a
 meaningful change in the project's supply-chain posture and should be a conscious
@@ -525,7 +532,8 @@ to re-litigate them:
   performs a concurrent login and provider-list without deadlocking.
 - **`modernc.org/sqlite` binary size and build time.** It is a large dependency. Expect the
   `converge` binary and the Docker build to grow noticeably; verify `make docker-build`
-  early rather than at the end.
+  early rather than at the end. *Amended 2026-12-15:* this risk materialised as CI memory
+  exhaustion under `-race`; the driver is now `mattn/go-sqlite3` (see the note at §5).
 - **Standalone equivalence is asserted, not proven.** The strongest evidence available is
   that the existing API test suite passes unchanged with no new environment variables. That
   suite's coverage is the ceiling on this guarantee; the plan should not add new assertions

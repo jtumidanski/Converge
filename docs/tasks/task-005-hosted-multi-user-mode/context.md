@@ -96,7 +96,7 @@ Step 4 note).
 | --- | --- | --- |
 | Identity travels as an **explicit argument**, not on a context below `api` | A value whose absence is a data leak belongs in signatures. Adding the parameter is a compile error at every call site — a one-time cost for a permanent guarantee. | design §3 |
 | `provider.Resolver` interface, hosted implementation in `auth` | The hosted resolver needs the DB and the decryption key; `provider` must gain neither. Satisfying the interface from outside runs the dependency the right way. | design §4 |
-| SQLite, `modernc.org/sqlite`, `MaxOpenConns(1)` | JSON files cannot do atomic uniqueness or read-modify-write lockout counters without becoming a small buggy database. `mattn/go-sqlite3` fails the `CGO_ENABLED=0` gate. One connection removes `SQLITE_BUSY` handling from every call site. | design §5 |
+| SQLite, `mattn/go-sqlite3` (cgo; was `modernc.org/sqlite` until 2026-12-15), `MaxOpenConns(1)` | JSON files cannot do atomic uniqueness or read-modify-write lockout counters without becoming a small buggy database. modernc exhausted CI memory under `-race`; the cgo driver compiles to a stub under `CGO_ENABLED=0`, so that gate still passes. One connection removes `SQLITE_BUSY` handling from every call site. | design §5 |
 | Signatures change; no `ScopedStore` wrapper | A wrapper leaves the unscoped methods reachable, and the first direct call loses isolation with no compile error. | design §6 |
 | On-disk workspace layout is **unchanged** | `WORKSPACE_ROOT/<session-id>/` in both modes. Isolation lives in the store and the API, not in directory nesting, so existing sessions keep resuming. | FR-6.2 |
 | `SchemaVersion` stays `1` | An added optional field that absent-decodes to zero is not a schema break, and `FromRecord` rejects a version mismatch. | design §6 |
@@ -238,8 +238,8 @@ The branch is done only when all five of these, from the repository root, are cl
 make lint && make test && make test-integration && make build && make docker-build
 ```
 
-`make docker-build` is the one that proves `CGO_ENABLED=0` plus `modernc.org/sqlite` works
-in the image without a C toolchain. Run it early — any time after Task 3 — rather than
+`make docker-build` is the one that proves the cgo build of `mattn/go-sqlite3` works
+in the image (build-base in the builder stage; amended 2026-12-15). Run it early — any time after Task 3 — rather than
 discovering the size and build-time cost at the end (design §12).
 
 ---
@@ -387,5 +387,5 @@ rows) by hand as part of this task's Step 5.
    passed (see the Task 28 report for full output).
 2. `CGO_ENABLED=0 go build ./...` succeeds with the SQLite driver linked in — covered by
    `make build`'s backend step and independently by `make docker-build`'s multi-stage image
-   build, both of which build with `CGO_ENABLED=0` against `modernc.org/sqlite` (pure Go, no
-   C toolchain required in the image).
+   build, (amended 2026-12-15: the driver is now `mattn/go-sqlite3`; the `CGO_ENABLED=0` build compiles
+   the stub, and the image builds `converge` with cgo).
