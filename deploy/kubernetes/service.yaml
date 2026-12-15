@@ -1,0 +1,18 @@
+# Converge — ClusterIP Service. Exposed only through ingress.yaml, which
+# terminates TLS. Do not make this a LoadBalancer: the session cookie is
+# issued with Secure, so login does not work over plain HTTP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: converge
+  labels:
+    app.kubernetes.io/name: converge
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: converge
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

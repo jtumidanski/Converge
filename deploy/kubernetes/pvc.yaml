@@ -1,0 +1,38 @@
+# Converge — PersistentVolumeClaim mounted at /data.
+#
+# Holds everything Converge persists:
+#   /data/converge.db      — hosted-mode SQLite database: users, login
+#                            sessions, per-user provider configuration (tokens
+#                            encrypted with CONVERGE_SECRET_KEY), lockouts.
+#   /data/repositories     — bare mirrors of reviewed repositories
+#                            (REPOSITORY_CACHE_ROOT). Rebuildable, but a cold
+#                            re-clone of a large repository is slow.
+#   /data/workspaces       — review sessions (WORKSPACE_ROOT), swept by
+#                            CLEANUP_INTERVAL_MINUTES.
+#
+# If this volume is lost, every account and stored provider token is lost
+# with it.
+#
+# Size it for the mirrors, not the database: the database stays small, but
+# each mirror is a full bare clone.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: converge-data
+  annotations:
+    # Argo CD syncs this directory with prune enabled. Without this
+    # annotation, deleting or renaming pvc.yaml would delete the volume, and
+    # the accounts on it could only be recovered from a Longhorn backup.
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: converge
+spec:
+  # ReadWriteOnce: SQLite cannot be shared across nodes, and the Deployment is
+  # single-replica with strategy Recreate.
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  # A bound PVC's spec is immutable, so this must match the live claim.
+  storageClassName: longhorn

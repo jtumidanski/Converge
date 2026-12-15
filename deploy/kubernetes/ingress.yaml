@@ -1,0 +1,35 @@
+# Converge — Ingress on the bee cluster.
+#
+# HTTPS only. Traefik terminates TLS on the websecure entrypoint with a
+# certificate that cert-manager issues from the cluster's internal CA. This
+# follows the same pattern as the forge (k3s repo, bee/data/forgejo/forgejo.yml).
+#
+# TLS is required, not optional. deployment.yaml sets
+# CONVERGE_SECURE_COOKIES=true, and browsers drop a Secure cookie on plain
+# HTTP: login would return 200, and the next request would be 401.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: converge
+  labels:
+    app.kubernetes.io/name: converge
+  annotations:
+    cert-manager.io/cluster-issuer: internal-ca
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - converge.tumidanski
+      secretName: converge-tls
+  rules:
+    - host: converge.tumidanski
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: converge
+                port:
+                  number: 8080
