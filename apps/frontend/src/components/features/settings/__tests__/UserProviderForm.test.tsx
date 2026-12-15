@@ -263,6 +263,42 @@ describe("UserProviderForm kind field", () => {
       const options = await screen.findAllByRole("option");
       expect(options.map((o) => o.textContent)).toEqual(["GitHub", "GitLab", "Forgejo", "Gitea"]);
     });
+
+    it("clears the GitHub default base URL when the kind changes, forcing a real one", async () => {
+      const onSubmitted = vi.fn();
+      renderWithProviders(
+        <UserProviderForm
+          mode="edit"
+          provider={providerFixture({ baseUrl: "https://api.github.com" })}
+          onSubmitted={onSubmitted}
+          onCancel={vi.fn()}
+        />,
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("combobox", { name: "Kind" }));
+      await user.click(await screen.findByRole("option", { name: "Forgejo" }));
+      expect((screen.getByLabelText("Base URL") as HTMLInputElement).value).toBe("");
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText(/base url/i, { selector: "p" })).toBeInTheDocument();
+      expect(onSubmitted).not.toHaveBeenCalled();
+    });
+
+    it("keeps a user-typed base URL when the kind changes", async () => {
+      renderWithProviders(
+        <UserProviderForm
+          mode="edit"
+          provider={providerFixture({ kind: "gitlab", baseUrl: "https://gitlab.example.com" })}
+          onSubmitted={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("combobox", { name: "Kind" }));
+      await user.click(await screen.findByRole("option", { name: "Forgejo" }));
+      expect((screen.getByLabelText("Base URL") as HTMLInputElement).value).toBe(
+        "https://gitlab.example.com",
+      );
+    });
   });
 
   it("shows the forgejo placeholder and helper text", () => {

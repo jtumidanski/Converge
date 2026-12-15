@@ -194,6 +194,17 @@ function UserProviderFormBody({
   );
 }
 
+const GITHUB_DEFAULT_BASE_URL = "https://api.github.com";
+
+/**
+ * isGithubDefaultBaseUrl reports whether baseUrl is still GitHub's default.
+ * On leaving GitHub such a URL is cleared so the schema demands a real one; a
+ * URL the user typed is left alone.
+ */
+function isGithubDefaultBaseUrl(baseUrl: string): boolean {
+  return baseUrl.replace(/\/+$/, "") === GITHUB_DEFAULT_BASE_URL;
+}
+
 function CreateUserProviderForm({ onSubmitted, onCancel }: FormShellProps) {
   const create = useCreateUserProvider();
   const {
@@ -201,6 +212,7 @@ function CreateUserProviderForm({ onSubmitted, onCancel }: FormShellProps) {
     handleSubmit,
     setError,
     setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<UserProviderCreateFormData>({
@@ -246,7 +258,12 @@ function CreateUserProviderForm({ onSubmitted, onCancel }: FormShellProps) {
       baseUrlField={register("baseUrl")}
       tokenField={register("token")}
       kind={kind}
-      onKindChange={(kind) => setValue("kind", kind, { shouldValidate: true })}
+      onKindChange={(kind) => {
+        if (kind !== "github" && isGithubDefaultBaseUrl(getValues("baseUrl"))) {
+          setValue("baseUrl", "");
+        }
+        setValue("kind", kind, { shouldValidate: true });
+      }}
       tokenPlaceholder="Access token"
       displayNameError={errors.displayName?.message}
       baseUrlError={errors.baseUrl?.message}
@@ -267,6 +284,7 @@ function EditUserProviderForm({
     handleSubmit,
     setError,
     setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<UserProviderEditFormData>({
@@ -320,7 +338,12 @@ function EditUserProviderForm({
       baseUrlField={register("baseUrl")}
       tokenField={register("token")}
       kind={kind}
-      onKindChange={(kind) => setValue("kind", kind, { shouldValidate: true })}
+      onKindChange={(kind) => {
+        if (kind !== "github" && isGithubDefaultBaseUrl(getValues("baseUrl"))) {
+          setValue("baseUrl", "");
+        }
+        setValue("kind", kind, { shouldValidate: true });
+      }}
       tokenPlaceholder="Leave blank to keep the current token"
       displayNameError={errors.displayName?.message}
       baseUrlError={errors.baseUrl?.message}

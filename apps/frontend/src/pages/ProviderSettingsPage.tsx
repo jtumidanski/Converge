@@ -12,7 +12,7 @@ import type { UserProvider } from "@/types/models/auth";
 type Panel = { mode: "closed" } | { mode: "create" } | { mode: "edit"; provider: UserProvider };
 
 /**
- * ProviderSettingsPage manages the GitHub/GitLab tokens a hosted user attaches
+ * ProviderSettingsPage manages the GitHub, GitLab, Forgejo and Gitea tokens a hosted user attaches
  * to their account. The create and edit forms share the token-never-round-
  * trips contract described on UserProviderForm.
  */
@@ -29,7 +29,7 @@ export function ProviderSettingsPage() {
     <div>
       <PageHeader
         title="Provider settings"
-        description="Manage the GitHub and GitLab tokens Converge uses on your behalf."
+        description="Manage the GitHub, GitLab, Forgejo and Gitea tokens Converge uses on your behalf."
         actions={
           panel.mode === "closed" ? (
             <Button size="sm" onClick={() => setPanel({ mode: "create" })}>

@@ -19,8 +19,8 @@ import (
 // sweeper — deletes it from the map, so an idle user's tokens do not stay
 // resident for the lifetime of the process. Tokens are decrypted at
 // registry-build time and live inside
-// config.Secret values held by the github/gitlab clients — the same place
-// standalone mode keeps them. Decrypting per call instead buys little (the
+// config.Secret values held by the clients the provider factory builds — the
+// same place standalone mode keeps them. Decrypting per call instead buys little (the
 // plaintext still reaches GIT_CONFIG_VALUE_0 and an HTTP header) and costs a
 // database read on every provider operation, so we take the cache and bound
 // it with this TTL (design §4).

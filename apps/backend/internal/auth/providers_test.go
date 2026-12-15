@@ -687,8 +687,20 @@ func TestCreateProviderRejectsAnUnknownKind(t *testing.T) {
 // rejected, whether the base URL is sent empty or omitted.
 func TestUpdateProviderToForgejoWithoutABaseURLIsRejected(t *testing.T) {
 	t.Parallel()
-	for name, base := range map[string]*string{"empty": ptr(""), "omitted": nil} {
-		t.Run(name, func(t *testing.T) {
+	cases := []struct {
+		name     string
+		from, to config.Kind
+		fromBase string
+		base     *string
+		wantBase string // empty means the update must be rejected
+	}{
+		{"github empty", config.KindGitHub, config.KindForgejo, "", ptr(""), ""},
+		{"github omitted", config.KindGitHub, config.KindForgejo, "", nil, ""},
+		{"gitlab omitted", config.KindGitLab, config.KindForgejo, "https://gitlab.example.com", nil, ""},
+		{"forgejo to github omitted", config.KindForgejo, config.KindGitHub, "https://git.example.com", nil, "https://api.github.com"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			f := newService(t)
 			ctx := context.Background()
@@ -697,15 +709,24 @@ func TestUpdateProviderToForgejoWithoutABaseURLIsRejected(t *testing.T) {
 				t.Fatalf("Register: %v", err)
 			}
 			p, err := f.svc.CreateProvider(ctx, user.ID(), auth.ProviderInput{
-				Slug: "work", Kind: config.KindGitHub, Token: "ghp_original1",
+				Slug: "work", Kind: tc.from, BaseURL: tc.fromBase, Token: "ghp_original1",
 			})
 			if err != nil {
 				t.Fatalf("CreateProvider: %v", err)
 			}
-			kind := config.KindForgejo
-			_, err = f.svc.UpdateProvider(ctx, user.ID(), p.ID(), auth.ProviderPatch{Kind: &kind, BaseURL: base})
-			if !errors.Is(err, auth.ErrInvalidInput) {
-				t.Fatalf("err = %v, want ErrInvalidInput", err)
+			kind := tc.to
+			got, err := f.svc.UpdateProvider(ctx, user.ID(), p.ID(), auth.ProviderPatch{Kind: &kind, BaseURL: tc.base})
+			if tc.wantBase == "" {
+				if !errors.Is(err, auth.ErrInvalidInput) {
+					t.Fatalf("err = %v, want ErrInvalidInput", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("UpdateProvider: %v", err)
+			}
+			if got.BaseURL() != tc.wantBase {
+				t.Fatalf("BaseURL = %q, want %q", got.BaseURL(), tc.wantBase)
 			}
 		})
 	}

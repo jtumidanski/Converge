@@ -180,3 +180,28 @@ func TestListBranchesDefaultFlagAndSearch(t *testing.T) {
 		t.Fatal("want error for invalid commit id")
 	}
 }
+
+// An upstream that keeps advertising rel="next" on an empty page must not
+// make window loop forever.
+func TestWindowStopsOnEmptyPageDespiteNext(t *testing.T) {
+	var calls atomic.Int32
+	srv := authed(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) > 20 {
+			w.WriteHeader(500)
+			return
+		}
+		w.Header().Set("Link", `<http://x/api/v1/user/repos?page=9>; rel="next"`)
+		w.Write([]byte("[]"))
+	}))
+	c := newClient(srv.URL)
+	got, err := c.ListRepositories(context.Background(), "", provider.Page{Number: 1, Size: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 0 || got.HasNext {
+		t.Fatalf("len=%d hasNext=%v, want empty and no next", len(got.Items), got.HasNext)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("upstream calls = %d, want 1", n)
+	}
+}

@@ -28,6 +28,7 @@ func window[T any](
 		if err != nil {
 			return provider.Slice[T]{}, err
 		}
+		empty := len(items) == 0
 		if skip > 0 {
 			if skip > len(items) {
 				skip = len(items)
@@ -36,7 +37,9 @@ func window[T any](
 			skip = 0
 		}
 		collected = append(collected, items...)
-		if !hasNext {
+		// An empty page ends the walk even if the upstream still advertises
+		// a next page; otherwise a misbehaving upstream loops forever.
+		if !hasNext || empty {
 			break
 		}
 	}

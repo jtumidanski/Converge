@@ -111,9 +111,10 @@ func (s *Service) UpdateProvider(ctx context.Context, userID, id string, p Provi
 		}
 	}
 	baseURL := p.BaseURL
-	if baseURL == nil && row.kind != previousKind && previousKind == config.KindGitHub && row.kind.RequiresBaseURL() {
-		// The stored URL is GitHub's default, which is meaningless for the
-		// new kind: demand an explicit one rather than keep it silently.
+	if baseURL == nil && row.kind != previousKind {
+		// The stored URL belongs to the previous kind and is meaningless for
+		// the new one: normalize from empty so GitHub re-derives its default
+		// and the other kinds demand an explicit URL, rather than keep it.
 		empty := ""
 		baseURL = &empty
 	}

@@ -101,12 +101,19 @@ repositories the token's user can access). These scopes are as designed and
 have not yet been confirmed by a manual run against a real instance; if a
 screen returns a permission error, check the token scopes first.
 
+Startup fails with a message naming the offending variable, never its value,
+when a provider is misconfigured, no provider is configured, git is missing, or
+a storage root cannot be created.
+
+Tokens never appear in logs, API responses, `session.json`, git command lines,
+or the mirror's remote URL.
+
 ### Private certificate authorities
 
 A Forgejo or Gitea instance behind a private or self-signed CA must be trusted
 by two consumers: Converge's own HTTP client (Go) and `git` (libcurl with
 OpenSSL). TLS verification is never disabled. Setting only `SSL_CERT_DIR` is
-not reliable for git, because libcurl's compiled-in CA bundle path takes
+not reliable for git, because libcurl's compiled-in CA bundle path may take
 precedence and OpenSSL directories also need hashed link names.
 
 **Recipe 1: derived image (recommended).** Add your CA to the system bundle
@@ -140,13 +147,6 @@ GitLab) fail certificate verification.
 
 These recipes have not yet been verified end to end against a private-CA
 instance; the manual checklist covers that.
-
-Startup fails with a message naming the offending variable, never its value,
-when a provider is misconfigured, no provider is configured, git is missing, or
-a storage root cannot be created.
-
-Tokens never appear in logs, API responses, `session.json`, git command lines,
-or the mirror's remote URL.
 
 ### Security posture
 
