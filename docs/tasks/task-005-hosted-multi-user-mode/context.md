@@ -104,7 +104,7 @@ Step 4 note).
 | Registration stays **open** | Documented deployment note: put a reachable instance behind a VPN or proxy auth. `registrationOpen` in the modes response is the seam a future invite code uses. | design §11, PRD Q3 |
 | No password reset, no admin removal, no key-rotation command | Each needs its own thinking about who may run it; all three are documented gaps. | design §11, PRD Q1/Q2/Q4 |
 | `converge-cli` stays standalone-only | It wraps everything in `identity.Standalone()` and the static resolver and never opens the database. | design §11, PRD Q6 |
-| Two new runtime dependencies is a conscious acceptance | `go.mod` currently has **zero** non-tool runtime deps. Both additions are pure Go; `golang.org/x/crypto` is Go-team-maintained. | design §5 |
+| Two new runtime dependencies is a conscious acceptance | `go.mod` currently has **zero** non-tool runtime deps. Both additions are pure Go; `golang.org/x/crypto` is Go-team-maintained. *Amended 2026-12-15: stale. The SQLite driver is now `mattn/go-sqlite3`, which is cgo (a stub under `CGO_ENABLED=0`); only `golang.org/x/crypto` is pure Go. The original sentence is kept above.* | design §5 |
 
 ---
 

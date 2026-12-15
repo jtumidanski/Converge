@@ -58,6 +58,11 @@ type Options struct {
 // It also means an Argon2id hash must never be computed while a transaction
 // is open — see the ordering discipline in auth.Service.
 func Open(ctx context.Context, o Options) (*sql.DB, error) {
+	// First, before anything touches the filesystem: a cgo-off binary cannot
+	// open the database, so it must not leave a parent directory behind.
+	if !cgoEnabled {
+		return nil, ErrCgoRequired
+	}
 	if strings.TrimSpace(o.Path) == "" {
 		return nil, errors.New("db: path is required")
 	}
@@ -65,9 +70,6 @@ func Open(ctx context.Context, o Options) (*sql.DB, error) {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return nil, fmt.Errorf("db: create parent directory: %w", err)
 		}
-	}
-	if !cgoEnabled {
-		return nil, ErrCgoRequired
 	}
 	// Pragmas go in the DSN rather than as post-connect Exec calls so they
 	// cannot be missed if the pool ever opens a fresh connection.

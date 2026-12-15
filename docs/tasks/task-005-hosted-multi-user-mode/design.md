@@ -212,6 +212,12 @@ meaningful change in the project's supply-chain posture and should be a consciou
 acceptance, not a side effect. Both are pure Go; `golang.org/x/crypto` is
 Go-team-maintained; `modernc.org/sqlite` is large but widely used and CGO-free.
 
+> **Amended 2026-12-15:** stale. The SQLite dependency is now `github.com/mattn/go-sqlite3`,
+> which is cgo, not pure Go: it compiles the bundled SQLite C source with a C toolchain, and
+> under `CGO_ENABLED=0` it builds as a stub that cannot open a database. Of the two runtime
+> dependencies, only `golang.org/x/crypto` is pure Go. The text above is kept as the original
+> record.
+
 ### `internal/db`
 
 Deliberately thin, imports nothing from the module:
