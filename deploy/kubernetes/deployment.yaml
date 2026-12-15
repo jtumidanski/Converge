@@ -1,0 +1,120 @@
+# Converge — hosted multi-user mode on the bee cluster.
+#
+# Single replica with strategy Recreate, for two reasons:
+#   - The SQLite database on the ReadWriteOnce PVC cannot be opened from two
+#     nodes at once.
+#   - Login lockout counters and the review-build concurrency limit
+#     (MAX_CONCURRENT_BUILDS) are per process.
+# Recreate stops the old pod and releases the volume before the new pod
+# starts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: converge
+  labels:
+    app.kubernetes.io/name: converge
+    app.kubernetes.io/component: web
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: converge
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: converge
+        app.kubernetes.io/component: web
+    spec:
+      # uid/gid 10001 is the `converge` user the Dockerfile creates. fsGroup
+      # makes the freshly provisioned Longhorn volume writable by it.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: converge
+          # Written by CI. The bump-manifest job in .forgejo/workflows/ci.yml
+          # sets this tag to the full commit SHA of each main build, through
+          # an auto-merged bot PR, and Argo CD syncs the change. Do not
+          # replace it with a floating tag: `git log` on this file is the
+          # record of what was deployed.
+          #
+          # registry.tumidanski is the self-hosted zot registry. It allows
+          # anonymous pull, and every node already trusts the internal CA, so
+          # no imagePullSecret is needed.
+          image: registry.tumidanski/jtumidanski/converge:3fcd543902c79d6cc1cff64fad374d0ae6aa3e8d
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: CONVERGE_MODE
+              value: "hosted"
+            # Default /data/converge.db; stated here so the PVC layout is
+            # visible in one place.
+            - name: CONVERGE_DATABASE_PATH
+              value: "/data/converge.db"
+            - name: WORKSPACE_ROOT
+              value: "/data/workspaces"
+            - name: REPOSITORY_CACHE_ROOT
+              value: "/data/repositories"
+            # Served only over HTTPS (ingress.yaml), so the session cookie
+            # carries Secure.
+            - name: CONVERGE_SECURE_COOKIES
+              value: "true"
+            # Traefik is the only path in, so its X-Forwarded-For is trusted
+            # for the client address that login lockout counts against.
+            - name: CONVERGE_TRUSTED_PROXY
+              value: "true"
+            - name: LOG_FORMAT
+              value: "json"
+            - name: CONVERGE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: converge-secret
+                  key: CONVERGE_SECRET_KEY
+          # /healthz answers 200 whenever the server is up. Its body reports
+          # git and database status, but its status code does not, so these
+          # probes detect a hung or crashed process, not a broken database.
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            # Clones and review builds run git as child processes inside this
+            # container, so they count against this limit.
+            limits:
+              cpu: 2000m
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # gitx creates a private HOME and hooks directory under the temp
+            # dir at startup, so a read-only root needs a writable /tmp.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: converge-data
+        - name: tmp
+          emptyDir: {}

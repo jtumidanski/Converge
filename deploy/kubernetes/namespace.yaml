@@ -1,0 +1,20 @@
+# Converge — Namespace.
+#
+# Declared here so the namespace is managed state, not a side effect of Argo
+# CD's CreateNamespace=true. A namespace Argo creates implicitly has no
+# manifest describing it.
+#
+# Prune=false matters most in this file. Argo syncs this directory with prune
+# enabled, and pruning a Namespace deletes everything in it, including
+# converge-data. The PVC's own Prune=false does not protect it in that case,
+# because the volume is deleted along with the namespace, not pruned on its
+# own. Without this annotation, an accidental `git rm` of this file would
+# delete the application and its data.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: converge
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: converge

@@ -45,6 +45,14 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # Prevents a loop with the bump-manifest job below. Its squash-merge
+    # commit touches only this file; without the filter, that commit would
+    # start another build, which would bump again, and so on. The filter is
+    # on the push trigger only: a bump PR still runs `validate` on
+    # pull_request, which the protected main requires. Path filters do not
+    # apply to tag pushes, and bump-manifest never runs for tags.
+    paths-ignore:
+      - "deploy/kubernetes/deployment.yaml"
 
 # Every job below pins its toolchain caches to fixed absolute paths under
 # /work/ci-cache, set at JOB level, and clears them as its first step after
@@ -131,6 +139,9 @@ jobs:
             cacert=/etc/buildkit-client/ca.pem
             cert=/etc/buildkit-client/cert.pem
             key=/etc/buildkit-client/key.pem
+
+      - name: CI script tests
+        run: tools/ci/stale-guard_test.sh
 
       - name: Install frontend dependencies
         working-directory: apps/frontend
@@ -264,3 +275,224 @@ jobs:
           release-notes-file: /tmp/notes.md
           prerelease: false
           token: ${{ secrets.FORGE_PUSH_TOKEN }}
+
+  # Pins deploy/kubernetes/deployment.yaml to the image publish just pushed, so
+  # Argo CD (Application converge-main on the bee cluster) deploys it. Adapted
+  # from jtumidanski/Harbormaster .forgejo/workflows/main.yml; see
+  # deploy/kubernetes/README.md for the flow and for how to unstick a bump PR.
+  #
+  # The pin is the FULL 40-character commit SHA, because that is the tag
+  # `make docker-build` pushes (:$(GIT_SHA) = `git rev-parse HEAD`).
+  #
+  # main is protected, so the bump goes through a PR. That PR runs the full
+  # `validate` job (there is no bump-only fast path here), and auto-merge waits
+  # for it. Its squash-merge commit touches only deployment.yaml, which the
+  # push trigger's paths-ignore skips, so no new build starts.
+  #
+  # Every API call and the branch push use FORGE_PUSH_TOKEN, not the job token:
+  # a PR opened with the job token does not trigger pull_request workflows, so
+  # its required check would never report and the PR would never merge.
+  bump-manifest:
+    needs: publish
+    # A tag push has no branch to commit back to.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # MUST be `ref: main`. The default push checkout is a detached HEAD,
+        # and `git push` from it fails. Full (blobless) history serves the
+        # stale guard's ancestry and diff checks. The persisted credentials
+        # are FORGE_PUSH_TOKEN's, so the branch push authenticates as the bot.
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          token: ${{ secrets.FORGE_PUSH_TOKEN }}
+
+      - name: Reset toolchain caches
+        run: rm -rf /work/ci-cache
+
+      - name: Pin image to this commit
+        id: pin
+        run: |
+          set -euo pipefail
+
+          # Skip if main has newer *code* than this run's commit. Bump-only
+          # movement does not count, so a pin can never roll the deployment
+          # backwards. Exit 2 from the guard fails the step.
+          stale="$(tools/ci/stale-guard.sh)"
+          if [ "$stale" = "stale=true" ]; then
+            echo "main has newer code than ${GITHUB_SHA}; a newer run will pin itself. Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          f=deploy/kubernetes/deployment.yaml
+          sed -i -E "s#(image: registry\.tumidanski/jtumidanski/converge):.*#\1:${GITHUB_SHA}#" "$f"
+
+          if git diff --quiet "$f"; then
+            echo "already pinned to ${GITHUB_SHA}; nothing to bump"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Fail loudly rather than open a PR for a rewrite that missed.
+          grep -q "image: registry.tumidanski/jtumidanski/converge:${GITHUB_SHA}$" "$f"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Supersede older bump PRs
+        if: steps.pin.outputs.skip != 'true'
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # api METHOD PATH EXPECTED_CODES [JSON]; EXPECTED_CODES is comma-separated.
+          # Sets API_CODE; body in "$resp". Unexpected code: print <=300 bytes, exit 1.
+          api() {
+            local m="$1" p="$2" ok="$3" data="${4:-}"
+            local args=(-sS -o "$resp" -w '%{http_code}' -X "$m"
+                        -H "Authorization: token ${FORGE_TOKEN}" -H 'Content-Type: application/json')
+            [ -n "$data" ] && args+=(--data "$data")
+            API_CODE="$(curl "${args[@]}" "${API}${p}")"
+            echo "$m $p -> HTTP $API_CODE"
+            case ",$ok," in *",$API_CODE,"*) return 0 ;; esac
+            echo "::error::$m $p returned HTTP $API_CODE"; head -c 300 "$resp"; echo; exit 1
+          }
+
+          BRANCH="bot/image-bump-${GITHUB_SHA::7}"
+          resp="$(mktemp)"
+
+          # Older bump PRs pin older images (the stale guard showed this run is
+          # the newest). Close them before our branch exists so two PRs never
+          # rewrite the same line. Collect every page first: closing while
+          # paging would shift the pages.
+          matches=""
+          page=1
+          while :; do
+            api GET "/pulls?state=open&limit=50&page=$page" 200
+            matches+="$(jq -r --arg me "$BRANCH" '.[] | select((.head.ref | startswith("bot/image-bump-")) and .head.repo.full_name == .base.repo.full_name and .head.ref != $me) | "\(.number) \(.head.ref)"' "$resp")"$'\n'
+            [ "$(jq 'length' "$resp")" -lt 50 ] && break
+            page=$((page + 1))
+          done
+
+          superseded=0
+          while read -r num ref; do
+            [ -n "$num" ] || continue
+            api PATCH "/pulls/$num" 200,201 '{"state":"closed"}'
+            api DELETE "/branches/${ref//\//%2F}" 204,404
+            echo "superseded #$num ($ref)"
+            superseded=$((superseded + 1))
+          done <<< "$matches"
+          [ "$superseded" -gt 0 ] || echo "no older bump PRs"
+
+      - name: Push branch and open PR
+        id: pr
+        if: steps.pin.outputs.skip != 'true'
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          api() {
+            local m="$1" p="$2" ok="$3" data="${4:-}"
+            local args=(-sS -o "$resp" -w '%{http_code}' -X "$m"
+                        -H "Authorization: token ${FORGE_TOKEN}" -H 'Content-Type: application/json')
+            [ -n "$data" ] && args+=(--data "$data")
+            API_CODE="$(curl "${args[@]}" "${API}${p}")"
+            echo "$m $p -> HTTP $API_CODE"
+            case ",$ok," in *",$API_CODE,"*) return 0 ;; esac
+            echo "::error::$m $p returned HTTP $API_CODE"; head -c 300 "$resp"; echo; exit 1
+          }
+
+          BRANCH="bot/image-bump-${GITHUB_SHA::7}"
+          ENC_BRANCH="${BRANCH//\//%2F}"
+          resp="$(mktemp)"
+
+          # 1. A PR for this branch already exists (a re-run): reuse it if
+          #    open. A merged PR is done; one closed by hand is not reopened.
+          api GET "/pulls/main/$ENC_BRANCH" 200,404
+          if [ "$API_CODE" = 200 ]; then
+            num="$(jq -r .number "$resp")"
+            state="$(jq -r 'if .merged then "merged" else .state end' "$resp")"
+            if [ "$state" = "open" ]; then
+              echo "PR #$num is open, reusing it"
+              echo "number=$num" >> "$GITHUB_OUTPUT"
+            else
+              echo "PR #$num is $state"
+            fi
+            exit 0
+          fi
+
+          # 2. Push the branch unless an earlier attempt already did. Never
+          #    force-push: the branch may have been fixed up by hand.
+          rc=0
+          git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null || rc=$?
+          case "$rc" in
+            0)
+              echo "branch exists, reusing (no push)"
+              ;;
+            2)
+              git switch -c "$BRANCH"
+              git config user.name  "converge-image-bot"
+              git config user.email "converge-image-bot@git.tumidanski"
+              git add deploy/kubernetes/deployment.yaml
+              git commit -m "chore(deploy): pin converge image to ${GITHUB_SHA::7}
+
+          Generated by ci.yml run ${GITHUB_RUN_ID}. Argo CD's
+          Application(converge-main) on the bee cluster picks this up on its
+          next reconcile."
+              git push origin "$BRANCH"
+              ;;
+            *)
+              echo "::error::git ls-remote for $BRANCH failed (exit $rc)"
+              exit 1
+              ;;
+          esac
+
+          # 3. Open the PR.
+          body="Pins deploy/kubernetes/deployment.yaml to \`${GITHUB_SHA}\`, the image built from that commit.
+
+          Generated by ci.yml run ${GITHUB_RUN_ID}. Argo CD's Application \`converge-main\` on the bee cluster picks this up on its next reconcile once merged.
+
+          This PR auto-merges once \`ci / validate (pull_request)\` passes."
+          payload="$(jq -n \
+            --arg head "$BRANCH" \
+            --arg title "chore(deploy): pin converge image to ${GITHUB_SHA::7}" \
+            --arg body "$body" \
+            '{head: $head, base: "main", title: $title, body: $body}')"
+          api POST /pulls 201 "$payload"
+          num="$(jq -r .number "$resp")"
+          echo "opened PR #$num"
+          echo "number=$num" >> "$GITHUB_OUTPUT"
+
+      - name: Enable auto-merge
+        if: steps.pr.outputs.number != ''
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          N: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+
+          # The merge endpoint can briefly refuse a just-opened PR, so retry.
+          # 409 means auto-merge is already scheduled (a re-run).
+          resp="$(mktemp)"
+          payload='{"Do":"squash","merge_when_checks_succeed":true,"delete_branch_after_merge":true}'
+          for i in $(seq 1 12); do
+            code="$(curl -sS -o "$resp" -w '%{http_code}' -X POST \
+              -H "Authorization: token ${FORGE_TOKEN}" -H 'Content-Type: application/json' \
+              --data "$payload" "${API}/pulls/${N}/merge")"
+            case "$code" in
+              2??|409)
+                echo "auto-merge scheduled (HTTP $code)"
+                exit 0
+                ;;
+            esac
+            echo "attempt $i/12: HTTP $code"
+            head -c 300 "$resp"; echo
+            [ "$i" -lt 12 ] && sleep 10
+          done
+          echo "::error::could not schedule auto-merge for PR #${N}"
+          exit 1
