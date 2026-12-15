@@ -1,0 +1,65 @@
+[
+  {
+    "number": 7,
+    "title": "PR 7",
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-08-10T12:00:00Z",
+    "merge_commit_sha": "2222222222222222222222222222222222222222",
+    "created_at": "2026-08-01T10:00:00Z",
+    "html_url": "https://forge.example/atlas/server/pulls/7",
+    "user": {
+      "login": "alice"
+    },
+    "head": {
+      "ref": "feature-7",
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "3333333333333333333333333333333333333333"
+    }
+  },
+  {
+    "number": 9,
+    "title": "PR 9",
+    "state": "closed",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "created_at": "2026-08-01T10:00:00Z",
+    "html_url": "https://forge.example/atlas/server/pulls/9",
+    "user": {
+      "login": "alice"
+    },
+    "head": {
+      "ref": "feature-9",
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "3333333333333333333333333333333333333333"
+    }
+  },
+  {
+    "number": 11,
+    "title": "PR 11",
+    "state": "closed",
+    "merged": true,
+    "merged_at": "2026-08-12T12:00:00Z",
+    "merge_commit_sha": "4444444444444444444444444444444444444444",
+    "created_at": "2026-08-01T10:00:00Z",
+    "html_url": "https://forge.example/atlas/server/pulls/11",
+    "user": {
+      "login": "alice"
+    },
+    "head": {
+      "ref": "feature-11",
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa11"
+    },
+    "base": {
+      "ref": "develop",
+      "sha": "3333333333333333333333333333333333333333"
+    }
+  }
+]

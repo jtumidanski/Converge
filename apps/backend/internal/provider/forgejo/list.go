@@ -123,3 +123,37 @@ func (c *Client) GetRepository(ctx context.Context, fullName string) (provider.R
 	}
 	return raw.toModel(c.id)
 }
+
+// fetchMergedPage fetches one page of the closed-PR listing and keeps only
+// merged PRs whose base is target. The base filter is re-applied client-side
+// because older Gitea versions ignore the base query parameter.
+func (c *Client) fetchMergedPage(ctx context.Context, repo provider.Repository, target string, upstreamPage int) ([]provider.ChangeRequest, bool, error) {
+	q := pageQuery(upstreamPage, url.Values{
+		"state": {"closed"},
+		"base":  {target},
+		"sort":  {"recentupdate"},
+	})
+	var raw []pullJSON
+	h, err := c.get(ctx, "/repos/"+repo.FullName()+"/pulls", q, &raw)
+	if err != nil {
+		return nil, false, err
+	}
+	var out []provider.ChangeRequest
+	for _, p := range raw {
+		if !p.Merged || p.Base.Ref != target {
+			continue
+		}
+		cr, err := p.toModel(c.id, repo)
+		if err != nil {
+			return nil, false, err
+		}
+		out = append(out, cr)
+	}
+	return out, upstreamHasNext(h, len(raw)) && len(raw) > 0, nil
+}
+
+// ListMergedChanges lists merged pull requests targeting target, optionally
+// filtered by a title/author substring or a "#123"/"123" number search.
+func (c *Client) ListMergedChanges(ctx context.Context, repo provider.Repository, target, search string, page provider.Page) (provider.Slice[provider.ChangeRequest], error) {
+	return c.scanner.List(ctx, repo, target, search, page)
+}

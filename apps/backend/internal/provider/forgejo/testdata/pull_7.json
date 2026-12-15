@@ -1,0 +1,21 @@
+{
+  "number": 7,
+  "title": "PR 7",
+  "state": "closed",
+  "merged": true,
+  "merged_at": "2026-08-10T12:00:00Z",
+  "merge_commit_sha": "2222222222222222222222222222222222222222",
+  "created_at": "2026-08-01T10:00:00Z",
+  "html_url": "https://forge.example/atlas/server/pulls/7",
+  "user": {
+    "login": "alice"
+  },
+  "head": {
+    "ref": "feature-7",
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7"
+  },
+  "base": {
+    "ref": "main",
+    "sha": "3333333333333333333333333333333333333333"
+  }
+}
