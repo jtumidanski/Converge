@@ -153,7 +153,7 @@ func assertCode(t *testing.T, err error, code auth.Code) *auth.Error {
 // bytesAllocatedDuring reports how many bytes fn caused to be allocated.
 //
 // This is the timing-oracle probe, and it replaces a wall-clock measurement:
-// an Argon2id verify at m=65536 KiB must allocate its 64 MiB block array, so
+// an Argon2id verify at m KiB must allocate its m KiB block array, so
 // the allocation counter shows whether the hash ran, and unlike elapsed time
 // it does not move when the machine is busy. TotalAlloc is process-wide, so
 // callers must not be parallel tests.
@@ -166,10 +166,18 @@ func bytesAllocatedDuring(fn func()) uint64 {
 }
 
 // argonVerifyFloor is a conservative lower bound on the allocation one
-// Argon2id verify at the production parameters must perform: the block array
-// alone is argonMemory (64 MiB). Anything at or above this floor cannot have
-// skipped the hash.
-const argonVerifyFloor = 48 << 20
+// Argon2id verify must perform: the block array alone is m KiB, and the floor
+// is three quarters of it. At the production m=65536 KiB that was 48 MiB; the
+// test binary hashes at a lowered cost (see main_test.go), so the floor scales
+// with it — 768 KiB at m=1024 KiB, still far above what a login that skips
+// the hash allocates. Anything at or above this floor cannot have skipped the
+// hash.
+//
+// It is a function, not a package variable, because package variables are
+// initialised before TestMain lowers the cost.
+func argonVerifyFloor() uint64 {
+	return auth.ArgonVerifyFloor()
+}
 
 func TestRegisterThenLoginRoundTrip(t *testing.T) {
 	t.Parallel()
@@ -275,13 +283,14 @@ func TestLoginIsIndistinguishableBetweenUnknownUserAndWrongPassword(t *testing.T
 	// The unknown-username path is the one that can cheat, by returning before
 	// hashing anything. If it did, its allocation would fall far below one
 	// Argon2id block array.
-	if unknownAlloc < argonVerifyFloor {
+	floor := argonVerifyFloor()
+	if unknownAlloc < floor {
 		t.Fatalf("the unknown-username login allocated %d bytes, below the %d-byte floor for one Argon2id verify: it did not hash against the dummy, so response time discloses whether the username exists",
-			unknownAlloc, argonVerifyFloor)
+			unknownAlloc, floor)
 	}
-	if wrongAlloc < argonVerifyFloor {
+	if wrongAlloc < floor {
 		t.Fatalf("the wrong-password login allocated %d bytes, below the %d-byte floor for one Argon2id verify",
-			wrongAlloc, argonVerifyFloor)
+			wrongAlloc, floor)
 	}
 }
 

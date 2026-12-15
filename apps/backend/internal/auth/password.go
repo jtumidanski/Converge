@@ -33,6 +33,15 @@ const (
 	argonVersion        = argon2.Version // 19
 )
 
+// hashParams is the cost HashPassword writes new hashes at. It is a variable
+// only so that this package's own tests can lower it: an Argon2id hash at the
+// production 64 MiB, run by dozens of parallel tests under the race detector,
+// drives the test binary to several GiB. Nothing outside _test.go files
+// assigns it — there is no setter, environment variable, or configuration
+// path — so a built binary always hashes at the constants above.
+// TestProductionHashParamsArePinned asserts its initial value.
+var hashParams = phcParams{memory: argonMemory, time: argonTime, threads: argonThreads}
+
 // Ceilings on the Argon2 cost parameters decodePHC will accept from a stored
 // hash. These exist to fail closed on a corrupt or tampered row — not to
 // constrain legitimate hashes, which are always written at the constants
@@ -68,12 +77,16 @@ func ValidatePassword(password string) error {
 // duration. auth.Service enforces the ordering (hash, then open a
 // transaction) and bounds concurrency with a semaphore.
 func HashPassword(password string) (string, error) {
+	return hashPasswordWith(hashParams, password)
+}
+
+func hashPasswordWith(p phcParams, password string) (string, error) {
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", fmt.Errorf("auth: generate salt: %w", err)
 	}
-	key := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
-	return encodePHC(phcParams{memory: argonMemory, time: argonTime, threads: argonThreads}, salt, key), nil
+	key := argon2.IDKey([]byte(password), salt, p.time, p.memory, p.threads, argonKeyLen)
+	return encodePHC(p, salt, key), nil
 }
 
 // VerifyPassword recomputes the hash using the parameters recorded in
@@ -183,6 +196,10 @@ func parsePHCUint(field, prefix string) (uint64, error) {
 // username is unknown, which makes the dominant term — one Argon2id verify —
 // identical on both paths; the residual difference is one index lookup,
 // nanoseconds against ~50 ms of hashing.
+//
+// It is computed eagerly, through HashPassword, so it carries hashParams. The
+// test-only cost seam recomputes it whenever it changes hashParams, so the
+// dummy always costs exactly what a freshly registered user's hash costs.
 var dummyHash = mustDummyHash()
 
 func mustDummyHash() string {

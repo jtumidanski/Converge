@@ -46,10 +46,12 @@ func TestHashIsSaltedPerCall(t *testing.T) {
 }
 
 // TestEncodedFormIsPHC pins the stored shape at the documented parameters
-// (FR-2.3) so a later parameter bump is a visible, deliberate change.
+// (FR-2.3) so a later parameter bump is a visible, deliberate change. The test
+// binary hashes at a lowered cost (see main_test.go), so this hashes at the
+// parameters production initialisation set, through the same code path.
 func TestEncodedFormIsPHC(t *testing.T) {
 	t.Parallel()
-	encoded, err := auth.HashPassword("correct horse battery staple")
+	encoded, err := auth.HashPasswordAtProductionCost("correct horse battery staple")
 	if err != nil {
 		t.Fatalf("HashPassword: %v", err)
 	}
