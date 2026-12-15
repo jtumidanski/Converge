@@ -67,3 +67,28 @@ describe("isValidRepositoryName", () => {
     expect(isValidRepositoryName(input)).toBe(false);
   });
 });
+
+describe("parseRepositoryInput with a sub-path base URL", () => {
+  it.each(["https://git.example.test/forgejo", "https://git.example.test/forgejo/"])(
+    "strips the base path for %s",
+    (base) => {
+      expect(parseRepositoryInput("https://git.example.test/forgejo/atlas/server", base)).toBe(
+        "atlas/server",
+      );
+      expect(parseRepositoryInput("https://git.example.test/forgejo/atlas/server.git", base)).toBe(
+        "atlas/server",
+      );
+      expect(parseRepositoryInput("https://git.example.test/forgejo/", base)).toBeNull();
+      expect(parseRepositoryInput("https://git.example.test/atlas/server", base)).toBeNull();
+      expect(
+        parseRepositoryInput("https://git.example.test/forgejox/atlas/server", base),
+      ).toBeNull();
+    },
+  );
+
+  it("handles a root base URL", () => {
+    expect(
+      parseRepositoryInput("https://git.example.test/atlas/server", "https://git.example.test"),
+    ).toBe("atlas/server");
+  });
+});

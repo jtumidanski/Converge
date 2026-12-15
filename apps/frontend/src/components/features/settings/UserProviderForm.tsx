@@ -21,7 +21,8 @@ import {
   type UserProviderEditFormData,
 } from "@/lib/schemas/userProvider";
 import type { UserProviderPatch } from "@/services/api/userProviders";
-import type { ProviderKind, UserProvider } from "@/types/models/auth";
+import type { UserProvider } from "@/types/models/auth";
+import type { ProviderKind } from "@/types/models/provider";
 
 interface UserProviderFormProps {
   mode: "create" | "edit";

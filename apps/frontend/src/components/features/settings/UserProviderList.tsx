@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { messageFor } from "@/lib/api/errors";
 import { useDeleteUserProvider } from "@/lib/hooks/api/useUserProviders";
+import { PROVIDER_KIND_LABELS } from "@/lib/strings";
 import type { UserProvider } from "@/types/models/auth";
 
 interface UserProviderListProps {
@@ -24,11 +25,6 @@ interface UserProviderListProps {
   onRetry: () => void;
   onEdit: (provider: UserProvider) => void;
 }
-
-const kindLabel: Record<UserProvider["kind"], string> = {
-  github: "GitHub",
-  gitlab: "GitLab",
-};
 
 /** body renders exactly one of error, loading, empty, or the table -- in that order. */
 export function UserProviderList({
@@ -111,7 +107,7 @@ function UserProviderRow({
   return (
     <>
       <TableRow>
-        <TableCell>{kindLabel[provider.kind]}</TableCell>
+        <TableCell>{PROVIDER_KIND_LABELS[provider.kind]}</TableCell>
         <TableCell className="font-medium text-foreground">{provider.displayName}</TableCell>
         <TableCell className="text-muted-foreground">{provider.baseUrl || "—"}</TableCell>
         <TableCell>

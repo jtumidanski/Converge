@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { strings } from "@/lib/strings";
+import { PROVIDER_KIND_LABELS, strings } from "@/lib/strings";
 import type { Provider } from "@/types/models/provider";
 
 interface ProviderSelectProps {
@@ -34,7 +34,7 @@ export function ProviderSelect({
         {providers.map((provider) => (
           <SelectItem key={provider.id} value={provider.id}>
             <span className="flex items-center gap-2">
-              <Badge variant="outline">{provider.attributes.kind}</Badge>
+              <Badge variant="outline">{PROVIDER_KIND_LABELS[provider.attributes.kind]}</Badge>
               {provider.attributes.displayName}
             </span>
           </SelectItem>

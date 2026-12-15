@@ -8,7 +8,7 @@ const slug = z
     "1 to 32 characters of lowercase letters, digits and hyphens, starting with a letter or digit.",
   );
 
-const kind = z.enum(["github", "gitlab"]);
+const kind = z.enum(["github", "gitlab", "forgejo", "gitea"]);
 
 /** Mirrors the backend base-URL rule (FR-5.2). */
 const baseUrl = z

@@ -17,14 +17,8 @@ export {
 } from "@/services/api/branches";
 export { changesService, type ChangeListParams, type PagedChanges } from "@/services/api/changes";
 export { reviewsService } from "@/services/api/reviews";
-export type { Provider } from "@/types/models/provider";
-export type {
-  AuthMode,
-  AuthModeName,
-  CurrentUser,
-  ProviderKind,
-  UserProvider,
-} from "@/types/models/auth";
+export type { Provider, ProviderKind } from "@/types/models/provider";
+export type { AuthMode, AuthModeName, CurrentUser, UserProvider } from "@/types/models/auth";
 export type { Repository } from "@/types/models/repository";
 export type { Branch } from "@/types/models/branch";
 export type { Change } from "@/types/models/change";

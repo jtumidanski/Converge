@@ -1,3 +1,5 @@
+import type { ProviderKind } from "@/types/models/provider";
+
 /**
  * Product vocabulary (FR-10.11). Git terms appear only under Diagnostics.
  */
@@ -104,3 +106,21 @@ export const strings = {
   fileOfTotal: (index: number, total: number) => `File ${index} of ${total}`,
   couldNotLoadFileDiff: "Could not load this file's diff",
 } as const;
+
+export const PROVIDER_KIND_LABELS: Record<ProviderKind, string> = {
+  github: "GitHub",
+  gitlab: "GitLab",
+  forgejo: "Forgejo",
+  gitea: "Gitea",
+};
+
+/** Forgejo/Gitea accept full URLs under a sub-path base, so the hint shows one. */
+export function repositorySearchPlaceholder(
+  kind: ProviderKind | undefined,
+  baseUrl: string | undefined,
+): string {
+  if ((kind === "forgejo" || kind === "gitea") && baseUrl !== undefined && baseUrl !== "") {
+    return `Search repositories, or paste owner/repo or ${baseUrl}/owner/repo`;
+  }
+  return strings.searchRepositoriesPlaceholder;
+}
