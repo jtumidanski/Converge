@@ -126,13 +126,23 @@ export function useStore<T>(store: Store<T>): [T, Store<T>["set"]] {
 
 /** removeKeys deletes every localStorage key matching predicate. Total. */
 export function removeKeys(predicate: (key: string) => boolean): void {
+  removeMatching(() => localStorage, predicate);
+}
+
+/** removeSessionKeys deletes every sessionStorage key matching predicate. Total. */
+export function removeSessionKeys(predicate: (key: string) => boolean): void {
+  removeMatching(() => sessionStorage, predicate);
+}
+
+function removeMatching(area: () => Storage, predicate: (key: string) => boolean): void {
   try {
+    const storage = area();
     const doomed: string[] = [];
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
       if (key !== null && predicate(key)) doomed.push(key);
     }
-    for (const key of doomed) localStorage.removeItem(key);
+    for (const key of doomed) storage.removeItem(key);
   } catch {
     // Storage unavailable; there is nothing to prune.
   }

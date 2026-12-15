@@ -17,24 +17,30 @@ vi.mock("@/lib/breadcrumbs/useBreadcrumbs", async (importOriginal) => {
 beforeAll(() => server.listen({ onUnhandledFrame: "bypass" }));
 afterAll(() => server.close());
 
+// The spy is shared across tests (clearing it breaks the call-through), so
+// assert on the most recent call: the render that just happened.
+function lastTrail() {
+  return vi.mocked(useBreadcrumbs).mock.calls.at(-1)?.[0];
+}
+
 describe("hosted page breadcrumbs", () => {
   it("LoginPage publishes Log in", () => {
     renderWithProviders(<LoginPage />);
-    expect(useBreadcrumbs).toHaveBeenCalledWith([{ label: "Log in" }]);
+    expect(lastTrail()).toEqual([{ label: "Log in" }]);
   });
 
   it("RegisterPage publishes Register", () => {
     renderWithProviders(<RegisterPage />);
-    expect(useBreadcrumbs).toHaveBeenCalledWith([{ label: "Register" }]);
+    expect(lastTrail()).toEqual([{ label: "Register" }]);
   });
 
   it("ProviderSettingsPage publishes Settings > Providers", () => {
     renderWithProviders(<ProviderSettingsPage />);
-    expect(useBreadcrumbs).toHaveBeenCalledWith([{ label: "Settings" }, { label: "Providers" }]);
+    expect(lastTrail()).toEqual([{ label: "Settings" }, { label: "Providers" }]);
   });
 
   it("AccountSettingsPage publishes Settings > Account", () => {
     renderWithProviders(<AccountSettingsPage />);
-    expect(useBreadcrumbs).toHaveBeenCalledWith([{ label: "Settings" }, { label: "Account" }]);
+    expect(lastTrail()).toEqual([{ label: "Settings" }, { label: "Account" }]);
   });
 });

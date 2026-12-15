@@ -12,7 +12,7 @@ import { useBranches } from "@/lib/hooks/api/useBranches";
 import { useChanges } from "@/lib/hooks/api/useChanges";
 import { useRepository } from "@/lib/hooks/api/useRepositories";
 import { useCreateReview } from "@/lib/hooks/api/useReviews";
-import { useSelection } from "@/lib/hooks/useSelection";
+import { selectionKey, useSelection } from "@/lib/hooks/useSelection";
 import { useBreadcrumbs } from "@/lib/breadcrumbs/useBreadcrumbs";
 import { useHotkeys } from "@/lib/hotkeys/useHotkeys";
 import { useStore } from "@/lib/storage/store";
@@ -71,7 +71,7 @@ export function SelectChangesPage() {
     setBaseState({ edited: false, value: seeded });
   }
 
-  const selection = useSelection(`converge:selection:${providerId ?? ""}/${repository ?? ""}`);
+  const selection = useSelection(selectionKey(providerId ?? "", repository ?? ""));
   const changeParams: ChangeListParams = baseBranch
     ? { target: baseBranch, search, page }
     : { search, page };

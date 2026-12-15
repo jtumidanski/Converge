@@ -3,9 +3,13 @@ import { clearAccountData } from "@/lib/storage/accountData";
 import { RECENTS_KEY } from "@/lib/storage/recents";
 import { CHANGE_FILTERS_KEY } from "@/lib/storage/changeFilters";
 import { viewedKey } from "@/lib/storage/viewed";
+import { selectionKey } from "@/lib/hooks/useSelection";
 import { THEME_STORAGE_KEY } from "@/lib/theme/types";
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 describe("clearAccountData", () => {
   it("removes the recent repositories and every review's viewed set", () => {
@@ -26,5 +30,15 @@ describe("clearAccountData", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
     expect(localStorage.getItem(CHANGE_FILTERS_KEY)).not.toBeNull();
     expect(localStorage.getItem("unrelated.key")).toBe("x");
+  });
+
+  it("removes every persisted selection but leaves unrelated sessionStorage", () => {
+    sessionStorage.setItem(selectionKey("github", "acme/one"), "[]");
+    sessionStorage.setItem(selectionKey("gitlab", "acme/two"), "[]");
+    sessionStorage.setItem("unrelated.key", "x");
+    clearAccountData();
+    expect(sessionStorage.getItem(selectionKey("github", "acme/one"))).toBeNull();
+    expect(sessionStorage.getItem(selectionKey("gitlab", "acme/two"))).toBeNull();
+    expect(sessionStorage.getItem("unrelated.key")).toBe("x");
   });
 });
