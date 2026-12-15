@@ -32,7 +32,7 @@ vi.mock("sonner", () => ({
   toast: vi.fn(),
 }));
 
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "bypass" }));
 
 beforeEach(() => {
   window.history.pushState({}, "", "/no-such-page");

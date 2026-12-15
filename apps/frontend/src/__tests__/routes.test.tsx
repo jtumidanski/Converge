@@ -6,7 +6,7 @@ import { AppRoutes } from "@/routes";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { errorDoc, http, HttpResponse, oneDoc, server } from "@/test/server";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "bypass" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

@@ -36,7 +36,7 @@ func (v *httpVerifier) Verify(ctx context.Context, kind config.Kind, baseURL str
 	if err != nil {
 		return err
 	}
-	if _, err := p.ListRepositories(ctx, provider.Page{Number: 1, Size: 1}.Normalize()); err != nil {
+	if _, err := p.ListRepositories(ctx, "", provider.Page{Number: 1, Size: 1}.Normalize()); err != nil {
 		if errors.Is(err, provider.ErrAuth) {
 			return &Error{
 				Code:    CodeProviderUnauthorized,

@@ -10,7 +10,7 @@ import {
 } from "@/lib/api/client";
 import { ApiError, isApiError, messageFor } from "@/lib/api/errors";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 beforeEach(() => setUnauthorizedHandler(null));

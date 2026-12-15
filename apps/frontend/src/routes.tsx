@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router";
-import { SelectRepositoryPage } from "@/pages/SelectRepositoryPage";
+import { ReviewsPage } from "@/pages/ReviewsPage";
 import { SelectChangesPage } from "@/pages/SelectChangesPage";
 import { ReviewPage } from "@/pages/ReviewPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -9,11 +9,7 @@ import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
 import { EmptyState } from "@/components/common/EmptyState";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 
-const notFound = (
-  <div className="mx-auto max-w-3xl p-10">
-    <EmptyState title="Page not found" description="That address does not exist." />
-  </div>
-);
+const notFound = <EmptyState title="Page not found" description="That address does not exist." />;
 
 /**
  * AppRoutes branches on `hosted`. Standalone renders the same three routes as
@@ -26,7 +22,7 @@ export function AppRoutes({ hosted }: { hosted: boolean }) {
   if (!hosted) {
     return (
       <Routes>
-        <Route path="/" element={<SelectRepositoryPage />} />
+        <Route path="/" element={<ReviewsPage />} />
         <Route path="/select" element={<SelectChangesPage />} />
         <Route path="/reviews/:id" element={<ReviewPage />} />
         <Route path="*" element={notFound} />
@@ -39,7 +35,7 @@ export function AppRoutes({ hosted }: { hosted: boolean }) {
         path="/"
         element={
           <RequireAuth>
-            <SelectRepositoryPage />
+            <ReviewsPage />
           </RequireAuth>
         }
       />

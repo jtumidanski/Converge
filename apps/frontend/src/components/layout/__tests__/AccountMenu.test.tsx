@@ -6,7 +6,7 @@ import { AccountMenu } from "@/components/layout/AccountMenu";
 import { oneDoc, http, HttpResponse, server } from "@/test/server";
 import { renderWithProviders } from "@/test/render";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

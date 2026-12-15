@@ -11,7 +11,7 @@ vi.mock("react-router", async () => {
   return { ...actual, useNavigate: () => navigate };
 });
 
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "bypass" }));
 afterEach(() => {
   server.resetHandlers();
   navigate.mockReset();

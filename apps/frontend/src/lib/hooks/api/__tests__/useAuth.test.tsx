@@ -11,7 +11,7 @@ import {
 } from "@/lib/hooks/api/useAuth";
 import { userProviderKeys } from "@/lib/hooks/api/useUserProviders";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

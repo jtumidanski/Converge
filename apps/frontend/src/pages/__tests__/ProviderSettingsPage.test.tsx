@@ -5,7 +5,7 @@ import { errorDoc, http, HttpResponse, listDoc, server } from "@/test/server";
 import { renderWithProviders } from "@/test/render";
 import { ProviderSettingsPage } from "@/pages/ProviderSettingsPage";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "bypass" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

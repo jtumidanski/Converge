@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /src/apps/frontend
 COPY apps/frontend/package.json apps/frontend/package-lock.json ./
 RUN npm ci
@@ -25,7 +25,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
       -ldflags "-s -w -X github.com/jtumidanski/converge/internal/buildinfo.Version=${VERSION}" \
       -o /out/converge-cli ./cmd/converge-cli
 
-FROM alpine:3.22
+FROM alpine:3.25
 RUN apk add --no-cache git ca-certificates tini && \
     adduser -D -u 10001 converge && \
     mkdir -p /data/repositories /data/workspaces && \

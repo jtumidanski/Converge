@@ -5,7 +5,7 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { errorDoc, http, HttpResponse, oneDoc, server } from "@/test/server";
 import { renderWithProviders } from "@/test/render";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

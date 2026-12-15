@@ -6,7 +6,7 @@ import { renderWithProviders } from "@/test/render";
 import { UserProviderForm } from "@/components/features/settings/UserProviderForm";
 import type { UserProvider } from "@/types/models/auth";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "bypass" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

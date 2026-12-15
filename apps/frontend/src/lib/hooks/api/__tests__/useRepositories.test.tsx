@@ -5,7 +5,7 @@ import { errorDoc, http, HttpResponse, listDoc, oneDoc, server } from "@/test/se
 import { queryWrapper } from "@/test/render";
 import { repositoryKeys, useRepositories, useRepository } from "@/lib/hooks/api/useRepositories";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -59,6 +59,23 @@ describe("useRepositories", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect((result.current.error as ApiError).code).toBe("REPOSITORY_UNAVAILABLE");
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe("useRepositories search", () => {
+  it("passes search through to the repositories endpoint", async () => {
+    let seen = "";
+    server.use(
+      http.get("/api/providers/gl/repositories", ({ request }) => {
+        seen = new URL(request.url).searchParams.toString();
+        return HttpResponse.json(listDoc([]));
+      }),
+    );
+    const { result } = renderHook(() => useRepositories("gl", { search: "serv", page: 1 }), {
+      wrapper: queryWrapper(),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(seen).toContain("search=serv");
   });
 });
 
