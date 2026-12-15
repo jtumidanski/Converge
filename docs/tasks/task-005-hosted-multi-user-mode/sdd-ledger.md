@@ -468,3 +468,16 @@ Task 29: RULING — the two residual minors the re-review surfaced are PARKED AN
 Task 29: complete (commits f916444..2c06b47, all findings addressed, 2 residual minors parked and surfaced)
 === TASK 29 CLOSED. THE PLAN IS COMPLETE: 28 implementation tasks, Task 30, and the final review. ===
 Session 7: ledger preserved into git at docs/tasks/task-005-hosted-multi-user-mode/sdd-ledger.md (460 lines, 43 rulings, verified free of absolute home paths) and session notes written to execution-notes-7.md, BEFORE deleting the workspace — otherwise every ruling in this file would die with it.
+
+Session 10. Resuming from execution-notes-9.md "Resume here (supersedes…)": sqlite driver swap (Task D).
+- Task D (driver swap): BASE fa727e1, brief task-D-brief.md, dispatched
+- Task D: implementer DONE_WITH_CONCERNS d95f9ad, 6d14324. Swap + smoke OK, but the cold -race peak is still ~6.8 GB. Measured cause: internal/auth tests (t.Parallel × 64 MiB Argon2id) reach 5.9 GB RSS at -parallel 24, versus 1.3 GB at -parallel 4. The session-9 premise (modernc causes the OOM) looks wrong. Task review held, pending a user decision on keeping or reverting the swap.
+- User decision (session 10): keep the mattn swap AND lower the Argon2 cost in tests via a test-only seam (Task E). Revert and parallelism-only were rejected.
+- Task D review: spec ✅ (memory-target ❌ superseded by user decision → Task E), quality Approved, 0 Critical/Important. Minors: MkdirAll-before-cgo-check + stale "pure Go" docs → folded into Task E; no app-level cgo-off test, db_test cgo-tagged, Dockerfile TARGETARCH comment → parked.
+Task D: complete (commits fa727e1..6d14324, review clean)
+- Task E (Argon2 test seam): BASE 6d14324, brief task-E-brief.md, dispatched
+- Task E: implementer DONE_WITH_CONCERNS cb71209, b0e6b66. auth.test 6130 MB → ~380 MB; cold full -race ~7.8 GB → 1.95–2.13 GB over baseline. Gates rc 0. 7 mutation probes all caught.
+- Ruling: accept the ~2 GB cold peak (target <2 GB is borderline) and do not add -parallel caps or a cross-package seam now. It is a 3–4x reduction, the remaining ~790 MB is spread across api/app/cli (each <500 MB), and the runner's real limit is unknown, so CI decides. Cost if wrong: one more red CI run, then a -parallel cap in the Makefile.
+- Task E review: spec ✅ except R6 (memory, already ruled: accept, CI decides), quality Approved, 0 Critical/Important. Minors parked: setHashParams guard is by comment only; TestEncodedFormIsPHC keeps one 64 MiB hash; cb71209 is labelled test: but refactors password.go; cgo-off with an empty Path now returns ErrCgoRequired; 2 pre-existing eslint warnings.
+Task E: complete (commits 6d14324..b0e6b66, review clean)
+- Next: push needs user approval, then watch ci / validate via the API.

@@ -1,5 +1,27 @@
 # Execution notes — session 10 (test memory)
 
+## Summary and resume point
+
+Session 10 found that the session-9 diagnosis was incomplete. `modernc.org/sqlite` was not the
+main memory cost: with mattn in place, the cold `-race` run still peaked at about 6.8 GB.
+
+- **Task D** (`d95f9ad`, `6d14324`): the driver swap to `mattn/go-sqlite3`, as briefed in
+  execution-notes-9. Review was clean.
+- **User decision:** keep the swap, and lower the Argon2 cost in tests.
+- **Task E** (`cb71209`, `b0e6b66`): adds the test seam described below, and carries over the
+  Task D review Minors. Review was clean.
+
+Parked Minors are listed in `sdd-ledger.md` under session 10.
+
+**Resume here:**
+
+1. Push the branch, then watch `ci / validate (pull_request)` on PR #10 through the API. The
+   method is in execution-notes-9's tooling notes.
+2. If the job runs out of memory again, add a `-parallel` cap to the Makefile's `go test`.
+3. Once CI is green, settle PR #10's title and description with the user. The description must
+   say that release tarballs are cgo-off and support standalone mode only. Then merge, and deploy
+   as described in execution-notes-8.
+
 ## Test memory
 
 CI's `ci / validate` died with no output during `go test -race -count=1 ./...`. Session 10 found
