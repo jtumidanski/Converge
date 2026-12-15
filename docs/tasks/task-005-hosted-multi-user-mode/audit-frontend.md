@@ -103,3 +103,27 @@ No frontend lint/format/test/build failures in the captured log.
 
 ### Overall merge verdict
 **NEEDS-WORK but mergeable with a fast-follow.** No blocking FE-* failures, build/tests are green end-to-end (backend + frontend, lint, test, test-integration, build, docker-build all exit 0 per the captured gate log). The only items with real weight are the residuals: the native `<select>` is the one genuine UI-consistency defect and should be fixed before merge given how small the fix is; the test-helper duplication and the two minor FE-03/FE-10 findings are acceptable to ship and track as fast-follows.
+
+## Post-merge frontend audit (session 9)
+
+- **Scope:** `git diff e975837..HEAD -- apps/frontend` (3793272, 72fcf61, 5fefd29), 15 files.
+- **Gate:** `npm test` 519 passed / 0 failed; `tsc --noEmit` clean; `npm run format:check` clean; `npm run lint` 0 errors, 2 warnings (pre-existing react-refresh warnings, e.g. RepositoryResults.tsx:21, not in scope).
+- **Verdict: PASS** (no Critical or Important findings).
+
+### Evidence
+- clearAccountData is wired at all three session-end paths: `useAuth.ts:63` (logout onSuccess), `AuthProvider.tsx:36` (401, after the /login early-return, so the expected /auth/me 401 does not wipe data), `AccountSettingsPage.tsx:185` (account deletion). Each has a test (`useAuth.test.tsx`, `AuthProvider.test.tsx`, `AccountSettingsPage.test.tsx`).
+- `accountData.ts:16` removes only RECENTS_KEY and viewed-prefix keys through the total `removeKeys` (`store.ts:128`); `accountData.test.ts` verifies theme and change-filter keys survive.
+- No `any`, no manual class concatenation, no hardcoded colors, no default exports, no spinners, no inline Zod in the diff. Breadcrumb arrays are memoised as `useBreadcrumbs.ts` requires. Hook cleanup resets segments on unmount.
+- Width fix (5fefd29): `max-w-2xl` / `max-w-3xl` moved to the inner content wrapper, and the page padding dropped in favor of AppShell's.
+
+### Critical
+- None.
+
+### Important
+- None.
+
+### Minor
+- `breadcrumbs.test.tsx:15-37`: `useBreadcrumbs` is a `vi.fn` that is never cleared between tests, so `toHaveBeenCalledWith` can match calls from earlier tests. The labels are distinct, so it is not wrong today, but add `vi.clearAllMocks()` in `beforeEach` to keep it honest.
+- `LoginPage.tsx:48`, `RegisterPage.tsx:48`, `ProviderSettingsPage.tsx`, `AccountSettingsPage.tsx:36`: page titles stay as string literals while the breadcrumb labels were added to `strings.ts`. This is a small inconsistency in the new `strings` use.
+- `accountData.ts:16`: `removeKeys` fires no store notification. A mounted `useStore` subscriber would not see the clear until its next `get()`. Every call site navigates away or clears the query cache immediately afterward, so there is no user-visible impact.
+- `useAuth.ts:63`: `clearAccountData` runs only in `onSuccess`. If the logout request fails, local data stays while the session may still be live. This is defensible and unchanged in scope.
