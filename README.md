@@ -71,8 +71,8 @@ Named instances use `PROVIDERS__<NAME>__<KEY>`, where `<NAME>` matches
 
 | Key | Required | Meaning |
 |---|---|---|
-| `TYPE` | yes | `github` or `gitlab` |
-| `BASE_URL` | GitHub: no (default `https://api.github.com`); GitLab: yes | API base URL. For GitLab this is the instance root; `/api/v4` is appended. |
+| `TYPE` | yes | `github`, `gitlab`, `forgejo`, or `gitea` |
+| `BASE_URL` | GitHub: no (default `https://api.github.com`); GitLab, Forgejo, Gitea: yes | API base URL. For GitLab this is the instance root; `/api/v4` is appended. Forgejo/Gitea: required, the instance root (sub-path allowed, e.g. `https://example.com/forgejo`); `/api/v1` is appended — do not include it. |
 | `TOKEN` | yes | Personal or project access token |
 | `DISPLAY_NAME` | no | Human label; defaults to the title-cased name |
 
@@ -86,7 +86,60 @@ PROVIDERS__GITLAB_WORK__TYPE=gitlab
 PROVIDERS__GITLAB_WORK__BASE_URL=https://gitlab.example.com
 PROVIDERS__GITLAB_WORK__TOKEN=glpat-xxx
 PROVIDERS__GITLAB_WORK__DISPLAY_NAME=GitLab Work
+
+PROVIDERS__HOME__TYPE=forgejo
+PROVIDERS__HOME__BASE_URL=https://git.example.com
+PROVIDERS__HOME__TOKEN=...
+PROVIDERS__HOME__DISPLAY_NAME=Home Forgejo
 ```
+
+#### Forgejo and Gitea token scopes
+
+A Forgejo or Gitea access token needs `read:repository` (repositories,
+branches, pull requests, and their commits) and `read:user` (listing the
+repositories the token's user can access). These scopes are as designed and
+have not yet been confirmed by a manual run against a real instance; if a
+screen returns a permission error, check the token scopes first.
+
+### Private certificate authorities
+
+A Forgejo or Gitea instance behind a private or self-signed CA must be trusted
+by two consumers: Converge's own HTTP client (Go) and `git` (libcurl with
+OpenSSL). TLS verification is never disabled. Setting only `SSL_CERT_DIR` is
+not reliable for git, because libcurl's compiled-in CA bundle path takes
+precedence and OpenSSL directories also need hashed link names.
+
+**Recipe 1: derived image (recommended).** Add your CA to the system bundle
+that both Go and libcurl read:
+
+```Dockerfile
+FROM <converge image>
+USER root
+COPY my-ca.crt /usr/local/share/ca-certificates/my-ca.crt
+RUN update-ca-certificates
+USER converge
+```
+
+Nothing else is needed. This is a build step because the image runs as the
+non-root `converge` user, which cannot run `update-ca-certificates` at
+container start.
+
+**Recipe 2: mount a combined bundle (no rebuild).** Build `bundle.pem` as the
+image's `/etc/ssl/certs/ca-certificates.crt` followed by your CA certificate,
+mount it read-only, and set **both** variables:
+
+```dotenv
+SSL_CERT_FILE=/certs/bundle.pem
+GIT_SSL_CAINFO=/certs/bundle.pem
+```
+
+`SSL_CERT_FILE` covers Go and `GIT_SSL_CAINFO` covers git. The file must be the
+combined bundle, not your CA alone: `SSL_CERT_FILE` replaces Go's default
+certificate file, so a CA-only file would make every other provider (GitHub,
+GitLab) fail certificate verification.
+
+These recipes have not yet been verified end to end against a private-CA
+instance; the manual checklist covers that.
 
 Startup fails with a message naming the offending variable, never its value,
 when a provider is misconfigured, no provider is configured, git is missing, or
@@ -119,7 +172,8 @@ Adds per-user accounts, a login session with an HttpOnly cookie, and per-user
 provider configuration stored encrypted in a small SQLite database.
 `PROVIDERS__*` is ignored in this mode (a single startup `WARN` names the
 ignored variables, never their values) — each user configures their own
-providers after registering.
+providers after registering. The provider kinds are GitHub, GitLab, Forgejo,
+and Gitea.
 
 **Hosted mode requires a cgo-enabled build.** The SQLite driver
 (`mattn/go-sqlite3`) is cgo. The Docker image is built with cgo and supports
@@ -226,6 +280,9 @@ export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use 22
   whose branch was long-lived can produce a conflict that the original merge did
   not have. Diagnostics name the strategy and source commit so this is
   identifiable.
+- **Forgejo and Gitea.** Repositories using the SHA-256 object format are
+  unsupported. The instance's `[api] MAX_RESPONSE_ITEMS` must be at least 50
+  (the default).
 - Open PRs/MRs, inline comments, approvals, and side-by-side provenance are out
   of scope.
 
@@ -233,4 +290,5 @@ export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use 22
 
 `docs/manual-checklist.md` lists the real-provider scenarios to run before a
 release: GitHub squash, merge-commit, and rebase PRs; GitLab squash, merge, and
-fast-forward MRs; plus a token-leak sweep.
+fast-forward MRs; Forgejo/Gitea merge-commit and rebase PRs over a private CA;
+plus a token-leak sweep.

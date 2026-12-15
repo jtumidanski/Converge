@@ -44,6 +44,30 @@ Record the result and the date for each row.
 - [ ] **Self-hosted instance.** Repeat one scenario against a self-hosted GitLab
       to confirm `BASE_URL` handling and `/api/v4` appending.
 
+## Forgejo
+
+- [ ] **Private-CA setup.** Run against a Forgejo instance whose certificate
+      comes from a private CA, trusted via the README's derived image (recipe 1)
+      or combined bundle (recipe 2, both `SSL_CERT_FILE` and `GIT_SSL_CAINFO`).
+      A GitHub or GitLab provider configured alongside it still works.
+- [ ] **Browse and search repositories.** The list and search return
+      repositories; note whether repositories of organisations the user is a
+      member of appear.
+- [ ] **Branches.** The branch list loads and marks the default branch.
+- [ ] **Merged-PR list.** Closed-but-unmerged PRs are excluded.
+- [ ] **Combined review.** Select a merge-commit PR plus a rebase or
+      fast-forward PR (and a squash PR if the instance allows it). The diff
+      contains every selected change.
+- [ ] **Clone over HTTPS.** The build clones the repository, which proves the
+      `oauth2` git user is accepted.
+- [ ] **Scope-minimal token.** A token with exactly `read:repository` and
+      `read:user` makes every screen work. If any call returns 403, record the
+      missing scope and correct the README.
+- [ ] **Pagination headers.** Record whether the pulls and commits responses
+      carry a `Link` header.
+- [ ] **Token-leak sweep.** Grep the server logs for the Forgejo token; no match.
+- [ ] **Gitea kind.** A provider with `TYPE=gitea` shows the `Gitea` badge.
+
 ## Errors and lifecycle
 
 - [ ] **Not merged.** Selecting an open PR/MR fails with `NOT_MERGED` naming the
