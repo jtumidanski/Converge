@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 )
 
 // DoJSON performs req, maps non-2xx statuses to *StatusError, and decodes JSON into out.
@@ -26,4 +27,11 @@ func DoJSON(ctx context.Context, client *http.Client, req *http.Request, out any
 		}
 	}
 	return resp.Header, nil
+}
+
+var linkNextRe = regexp.MustCompile(`<[^>]+>;\s*rel="next"`)
+
+// HasNextLink reports whether the Link header advertises a rel="next" page.
+func HasNextLink(h http.Header) bool {
+	return linkNextRe.MatchString(h.Get("Link"))
 }

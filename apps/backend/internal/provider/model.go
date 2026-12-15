@@ -11,8 +11,10 @@ import (
 type Kind string
 
 const (
-	KindGitHub Kind = "github"
-	KindGitLab Kind = "gitlab"
+	KindGitHub  Kind = "github"
+	KindGitLab  Kind = "gitlab"
+	KindForgejo Kind = "forgejo"
+	KindGitea   Kind = "gitea"
 )
 
 // Repository is an immutable provider repository.

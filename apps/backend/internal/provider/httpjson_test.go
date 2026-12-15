@@ -44,3 +44,24 @@ func TestDoJSON(t *testing.T) {
 		t.Fatalf("network: %v", err)
 	}
 }
+
+func TestHasNextLink(t *testing.T) {
+	cases := []struct {
+		name string
+		link string
+		want bool
+	}{
+		{"next and last", `<http://x?page=2>; rel="next", <http://x?page=9>; rel="last"`, true},
+		{"last only", `<http://x?page=9>; rel="last"`, false},
+		{"absent", "", false},
+	}
+	for _, c := range cases {
+		h := http.Header{}
+		if c.link != "" {
+			h.Set("Link", c.link)
+		}
+		if got := HasNextLink(h); got != c.want {
+			t.Errorf("%s: HasNextLink = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

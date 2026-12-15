@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,8 +39,6 @@ const (
 
 	providerPage = 100
 )
-
-var linkNextRe = regexp.MustCompile(`<[^>]+>;\s*rel="next"`)
 
 // Client talks to one GitHub instance.
 type Client struct {
@@ -102,7 +99,7 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 	if err != nil {
 		return false, err
 	}
-	return linkNextRe.MatchString(h.Get("Link")), nil
+	return provider.HasNextLink(h), nil
 }
 
 // repoListQuery builds the /user/repos query for one upstream page.
