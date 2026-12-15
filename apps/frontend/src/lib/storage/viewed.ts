@@ -6,6 +6,11 @@ export function viewedKey(reviewId: string): string {
   return PREFIX + reviewId;
 }
 
+/** isViewedKey reports whether a localStorage key holds a review's viewed set. */
+export function isViewedKey(key: string): boolean {
+  return key.startsWith(PREFIX);
+}
+
 function isPaths(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
 }

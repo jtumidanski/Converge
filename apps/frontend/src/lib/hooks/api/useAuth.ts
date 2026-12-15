@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authService } from "@/services/api";
+import { clearAccountData } from "@/lib/storage/accountData";
 
 export const authKeys = {
   mode: ["auth", "mode"] as const,
@@ -56,9 +57,10 @@ export function useLogout() {
     mutationFn: () => authService.logout(),
     // Clears every cached entry, not just auth.me, so no data from the
     // previous account survives in the same tab for the next user to sign
-    // into on this browser.
+    // into on this browser. The same holds for its localStorage entries.
     onSuccess: () => {
       queryClient.clear();
+      clearAccountData();
     },
   });
 }

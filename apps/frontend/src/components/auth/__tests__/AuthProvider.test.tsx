@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { errorDoc, http, HttpResponse, server } from "@/test/server";
+import { RECENTS_KEY } from "@/lib/storage/recents";
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
@@ -59,6 +60,24 @@ describe("AuthProvider", () => {
     await vi.waitFor(() => expect(navigateSpy).toHaveBeenCalledTimes(1));
     expect(navigateSpy).toHaveBeenCalledWith("/login?next=%2Freviews%2Fabc", { replace: true });
     expect(client.getQueryData(["stale", "entry"])).toBeUndefined();
+  });
+
+  it("clears the expired account's recent repositories on a 401", async () => {
+    navigateSpy.mockClear();
+    server.use(
+      http.get("/api/settings/providers", () =>
+        HttpResponse.json(errorDoc(401, "UNAUTHENTICATED", "Session expired"), { status: 401 }),
+      ),
+    );
+    localStorage.setItem(RECENTS_KEY, "[]");
+    renderApp("/");
+    expect(await screen.findByText("content")).toBeInTheDocument();
+
+    const { apiGet } = await import("@/lib/api/client");
+    await expect(apiGet("/api/settings/providers")).rejects.toThrow();
+
+    await vi.waitFor(() => expect(navigateSpy).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem(RECENTS_KEY)).toBeNull();
   });
 
   it("does not redirect when already on /login, since the 401 from /api/auth/me there is expected", async () => {

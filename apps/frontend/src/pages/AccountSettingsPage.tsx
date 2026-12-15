@@ -16,6 +16,7 @@ import {
   type DeleteAccountFormData,
 } from "@/lib/schemas/auth";
 import { applyServerError } from "@/lib/api/formErrors";
+import { clearAccountData } from "@/lib/storage/accountData";
 
 /**
  * AccountSettingsPage hosts two independent react-hook-form instances: change
@@ -178,6 +179,7 @@ function DeleteAccountForm({ username }: { username: string }) {
       // account (or any other) should survive in this tab, matching
       // useLogout's full clear rather than a targeted invalidation.
       queryClient.clear();
+      clearAccountData();
       void navigate("/login", { replace: true });
     } catch (error: unknown) {
       applyServerError(error, setError, { INVALID_CREDENTIALS: "password" });

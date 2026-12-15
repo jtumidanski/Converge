@@ -10,6 +10,7 @@ import {
   useLogout,
 } from "@/lib/hooks/api/useAuth";
 import { userProviderKeys } from "@/lib/hooks/api/useUserProviders";
+import { RECENTS_KEY } from "@/lib/storage/recents";
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
@@ -87,5 +88,14 @@ describe("useLogout", () => {
     result.current.mutate();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(wrapper.client.getQueryData(userProviderKeys.all)).toBeUndefined();
+  });
+
+  it("clears the previous account's recent repositories from this browser", async () => {
+    server.use(http.post("/api/auth/logout", () => new HttpResponse(null, { status: 204 })));
+    localStorage.setItem(RECENTS_KEY, "[]");
+    const { result } = renderHook(() => useLogout(), { wrapper: queryWrapper() });
+    result.current.mutate();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(localStorage.getItem(RECENTS_KEY)).toBeNull();
   });
 });

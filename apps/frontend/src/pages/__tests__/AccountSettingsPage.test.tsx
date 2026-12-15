@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { errorDoc, http, HttpResponse, oneDoc, server } from "@/test/server";
 import { renderWithProviders } from "@/test/render";
 import { AccountSettingsPage } from "@/pages/AccountSettingsPage";
+import { RECENTS_KEY } from "@/lib/storage/recents";
 
 const navigate = vi.fn();
 vi.mock("react-router", async () => {
@@ -231,6 +232,22 @@ describe("AccountSettingsPage", () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login", { replace: true }));
     expect(client.getQueryData(["unrelated", "key"])).toBeUndefined();
+  });
+
+  it("deletion clears the deleted account's recent repositories from this browser", async () => {
+    mockCurrentUser();
+    server.use(http.delete("/api/auth/me", () => new HttpResponse(null, { status: 204 })));
+    localStorage.setItem(RECENTS_KEY, "[]");
+    renderPage();
+    await screen.findByText("alice");
+
+    await fillDeleteForm("correctpassword", "alice");
+    const deleteButton = screen.getByRole("button", { name: "Delete account" });
+    await waitFor(() => expect(deleteButton).toBeEnabled());
+    await userEvent.setup().click(deleteButton);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/login", { replace: true }));
+    expect(localStorage.getItem(RECENTS_KEY)).toBeNull();
   });
 
   it("maps INVALID_CREDENTIALS on delete onto the password field", async () => {

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { setUnauthorizedHandler } from "@/lib/api/client";
+import { clearAccountData } from "@/lib/storage/accountData";
 
 /**
  * AuthProvider registers the 401 handler and nothing else.
@@ -32,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       queryClient.clear();
+      clearAccountData();
       const next = encodeURIComponent(path + locationRef.current.search);
       void navigate(`/login?next=${next}`, { replace: true });
     });
