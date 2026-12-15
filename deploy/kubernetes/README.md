@@ -76,10 +76,19 @@ closed". To deploy that SHA anyway, push any commit to `main`.
 ## Why one replica and `Recreate`
 
 The SQLite database sits on a `ReadWriteOnce` volume and cannot be opened from
-two nodes at once. Login lockout counters and the review-build limit are
-per-process. `Recreate` stops the old pod, which releases the volume, before
+two nodes at once. The review-build limit is per-process. Login lockout
+counters are stored in SQLite, so they survive restarts. `Recreate` stops the old pod, which releases the volume, before
 the new pod starts. Each image update therefore causes a few seconds of
 downtime.
+
+## Known limitation: the per-IP login throttle is effectively global
+
+Traefik on bee uses `externalTrafficPolicy: Cluster`, so Converge sees node
+IPs rather than client IPs, even with `CONVERGE_TRUSTED_PROXY=true`. All
+users therefore share the per-IP key: 20 failed logins in 15 minutes from
+anyone locks everyone out for up to 15 minutes. The per-user threshold of 5
+failures is unaffected. The fix is `externalTrafficPolicy: Local` on
+Traefik's Service, in the k3s repo. That is a cluster-wide change.
 
 ## Backup
 

@@ -3,8 +3,8 @@
 # Single replica with strategy Recreate, for two reasons:
 #   - The SQLite database on the ReadWriteOnce PVC cannot be opened from two
 #     nodes at once.
-#   - Login lockout counters and the review-build concurrency limit
-#     (MAX_CONCURRENT_BUILDS) are per process.
+#   - The review-build concurrency limit (MAX_CONCURRENT_BUILDS) is per
+#     process. Login lockout counters are not: they live in SQLite.
 # Recreate stops the old pod and releases the volume before the new pod
 # starts.
 apiVersion: apps/v1
@@ -65,8 +65,17 @@ spec:
             # carries Secure.
             - name: CONVERGE_SECURE_COOKIES
               value: "true"
-            # Traefik is the only path in, so its X-Forwarded-For is trusted
-            # for the client address that login lockout counts against.
+            # Traefik is the only way in, so the address it puts last in
+            # X-Forwarded-For becomes the per-IP login-throttle key.
+            #
+            # CAVEAT: bee's Traefik Service uses externalTrafficPolicy:
+            # Cluster. kube-proxy therefore replaces the client source IP
+            # with a node IP, and every user shares a handful of throttle
+            # keys. 20 failed logins in 15 minutes from anyone locks out
+            # everyone, for up to 15 minutes. Setting this to false would not
+            # help: the key would then be the Traefik pod IP. The fix is
+            # externalTrafficPolicy: Local on Traefik, in the k3s repo.
+            # The per-user threshold (5 failures) still works as intended.
             - name: CONVERGE_TRUSTED_PROXY
               value: "true"
             - name: LOG_FORMAT
@@ -85,21 +94,30 @@ spec:
               port: http
             initialDelaySeconds: 3
             periodSeconds: 5
+            # /healthz pings SQLite, which can wait on busy_timeout under
+            # write contention. The default 1s timeout is too tight.
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 5
+            # A restart aborts every in-flight clone and review build, so
+            # wait a minute of failures before restarting.
+            failureThreshold: 6
           resources:
             requests:
               cpu: 100m
               memory: 128Mi
             # Clones and review builds run git as child processes inside this
-            # container, so they count against this limit.
+            # container, so they count against this limit. index-pack on a
+            # large repository can exceed 1Gi, and an OOM kill aborts every
+            # in-flight review.
             limits:
               cpu: 2000m
-              memory: 1Gi
+              memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

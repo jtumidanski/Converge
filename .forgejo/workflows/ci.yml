@@ -9,8 +9,9 @@ name: ci
 #   1. `concurrency:` is gone. Forgejo 15.0.9 parses but ignores it (measured
 #      2026-09-20, k3s Phase 5 spec), so leaving it in would document a
 #      cancellation that never happens. Overlapping runs are harmless here:
-#      nothing in this workflow pushes to git, and two publishes of the same
-#      SHA produce the same tags.
+#      two publishes of the same SHA produce the same tags. The only git
+#      writer is bump-manifest, and stale-guard.sh makes an overlapping older
+#      run skip rather than pin backwards.
 #   2. `permissions:` is gone. It only has meaning for a GitHub Actions token;
 #      the forge grants job tokens repository scope and the two things this
 #      workflow authenticates to -- the registry and the release API -- use
