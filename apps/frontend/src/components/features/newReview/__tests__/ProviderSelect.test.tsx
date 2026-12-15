@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProviderSelect } from "@/components/features/newReview/ProviderSelect";
 import type { Provider, ProviderKind } from "@/types/models/provider";
 
@@ -13,11 +13,21 @@ function provider(id: string, kind: ProviderKind): Provider {
 }
 
 describe("ProviderSelect", () => {
-  it("shows a human label badge for every provider kind", async () => {
-    // Radix Select needs these jsdom gaps filled to open.
+  // Radix Select needs these jsdom gaps filled to open; removed afterwards so
+  // the stubs do not leak into other tests in the file's environment.
+  const stubbed = ["hasPointerCapture", "setPointerCapture", "releasePointerCapture"] as const;
+  beforeEach(() => {
     Element.prototype.hasPointerCapture = vi.fn(() => false);
     Element.prototype.setPointerCapture = vi.fn();
     Element.prototype.releasePointerCapture = vi.fn();
+  });
+  afterEach(() => {
+    for (const name of stubbed) {
+      delete (Element.prototype as unknown as Record<string, unknown>)[name];
+    }
+  });
+
+  it("shows a human label badge for every provider kind", async () => {
     const providers = [
       provider("a", "github"),
       provider("b", "gitlab"),

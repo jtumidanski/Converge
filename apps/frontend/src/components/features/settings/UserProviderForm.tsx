@@ -20,6 +20,7 @@ import {
   type UserProviderCreateFormData,
   type UserProviderEditFormData,
 } from "@/lib/schemas/userProvider";
+import { PROVIDER_KIND_LABELS } from "@/lib/strings";
 import type { UserProviderPatch } from "@/services/api/userProviders";
 import type { UserProvider } from "@/types/models/auth";
 import type { ProviderKind } from "@/types/models/provider";
@@ -102,6 +103,7 @@ function UserProviderFormBody({
   tokenError,
   rootError,
 }: UserProviderFormBodyProps) {
+  const isForgejoFamily = kind === "forgejo" || kind === "gitea";
   return (
     <form
       className="flex flex-col gap-4 rounded-md border border-border p-4"
@@ -131,8 +133,13 @@ function UserProviderFormBody({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="github">GitHub</SelectItem>
-            <SelectItem value="gitlab">GitLab</SelectItem>
+            {(Object.entries(PROVIDER_KIND_LABELS) as [ProviderKind, string][]).map(
+              ([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ),
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -142,10 +149,15 @@ function UserProviderFormBody({
         </label>
         <Input
           id="provider-base-url"
-          placeholder="https://gitlab.example.com"
+          placeholder={isForgejoFamily ? "https://git.example.com" : "https://gitlab.example.com"}
           aria-invalid={!!baseUrlError}
           {...baseUrlField}
         />
+        {isForgejoFamily ? (
+          <p className="text-sm text-muted-foreground">
+            Instance root; /api/v1 is added automatically.
+          </p>
+        ) : null}
         {baseUrlError ? <p className="text-sm text-destructive">{baseUrlError}</p> : null}
       </div>
       <div className="flex flex-col gap-1.5">
