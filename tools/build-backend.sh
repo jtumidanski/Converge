@@ -19,6 +19,7 @@ for platform in $platforms; do
   arch="${platform##*/}"
   outdir="$dist/${os}-${arch}"
   mkdir -p "$outdir"
+  # CGO_ENABLED=0 tarballs are standalone-only: hosted mode needs cgo (Docker image).
   for cmd in converge converge-cli; do
     echo "building $cmd for $os/$arch ($version)"
     (cd "$root/apps/backend" && CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \

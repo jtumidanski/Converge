@@ -1,3 +1,5 @@
+//go:build cgo
+
 package db_test
 
 import (
@@ -39,6 +41,13 @@ func TestOpenAppliesPragmas(t *testing.T) {
 	}
 	if fk != 1 {
 		t.Fatalf("foreign_keys = %d, want 1", fk)
+	}
+	var busy int
+	if err := handle.QueryRow("PRAGMA busy_timeout").Scan(&busy); err != nil {
+		t.Fatalf("busy_timeout: %v", err)
+	}
+	if busy != 5000 {
+		t.Fatalf("busy_timeout = %d, want 5000", busy)
 	}
 	if got := handle.Stats().MaxOpenConnections; got != 1 {
 		t.Fatalf("MaxOpenConnections = %d, want 1", got)

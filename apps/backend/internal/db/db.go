@@ -20,10 +20,13 @@ import (
 	"strings"
 	"time"
 
-	// Registers the pure-Go "sqlite" driver. mattn/go-sqlite3 is not an
-	// option: CGO_ENABLED=0 go build ./... is a required gate and the Docker
-	// image is built without a C toolchain.
-	_ "modernc.org/sqlite"
+	// Registers the cgo "sqlite3" driver. It replaced modernc.org/sqlite, a
+	// machine-translated pure-Go SQLite whose 148 MB of source pushed a cold
+	// `go test -race` to ~6.5 GB and killed the CI runner. Without cgo the
+	// driver compiles to a stub that fails on first use, so CGO_ENABLED=0
+	// builds still compile (standalone mode never opens the database) and
+	// Open reports the missing cgo up front.
+	_ "github.com/mattn/go-sqlite3"
 )
 
 //go:embed migrations/*.sql
@@ -33,6 +36,11 @@ var migrationFS embed.FS
 // not carry — i.e. the binary is older than the data. Continuing would run
 // unknown-shaped SQL, so it is fatal.
 var ErrSchemaAhead = errors.New("db: database schema is newer than this binary")
+
+// ErrCgoRequired reports a binary built with CGO_ENABLED=0. Hosted mode needs
+// the SQLite driver, which is cgo; the binary is still valid for standalone
+// mode, which never opens the database.
+var ErrCgoRequired = errors.New("db: hosted mode requires a cgo-enabled build (this binary was built with CGO_ENABLED=0); use the Docker image or build with CGO_ENABLED=1")
 
 // Options configures Open.
 type Options struct {
@@ -58,13 +66,16 @@ func Open(ctx context.Context, o Options) (*sql.DB, error) {
 			return nil, fmt.Errorf("db: create parent directory: %w", err)
 		}
 	}
+	if !cgoEnabled {
+		return nil, ErrCgoRequired
+	}
 	// Pragmas go in the DSN rather than as post-connect Exec calls so they
 	// cannot be missed if the pool ever opens a fresh connection.
 	dsn := "file:" + o.Path +
-		"?_pragma=journal_mode(WAL)" +
-		"&_pragma=busy_timeout(5000)" +
-		"&_pragma=foreign_keys(1)"
-	handle, err := sql.Open("sqlite", dsn)
+		"?_journal_mode=WAL" +
+		"&_busy_timeout=5000" +
+		"&_foreign_keys=on"
+	handle, err := sql.Open("sqlite3", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("db: open: %w", err)
 	}
