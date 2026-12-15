@@ -1,0 +1,502 @@
+[
+ {
+  "name": "repo001",
+  "full_name": "atlas/repo001",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo001",
+  "clone_url": "https://forge.example/atlas/repo001.git"
+ },
+ {
+  "name": "repo002",
+  "full_name": "atlas/repo002",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo002",
+  "clone_url": "https://forge.example/atlas/repo002.git"
+ },
+ {
+  "name": "repo003",
+  "full_name": "atlas/repo003",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo003",
+  "clone_url": "https://forge.example/atlas/repo003.git"
+ },
+ {
+  "name": "repo004",
+  "full_name": "atlas/repo004",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo004",
+  "clone_url": "https://forge.example/atlas/repo004.git"
+ },
+ {
+  "name": "repo005",
+  "full_name": "atlas/repo005",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo005",
+  "clone_url": "https://forge.example/atlas/repo005.git"
+ },
+ {
+  "name": "repo006",
+  "full_name": "atlas/repo006",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo006",
+  "clone_url": "https://forge.example/atlas/repo006.git"
+ },
+ {
+  "name": "repo007",
+  "full_name": "atlas/repo007",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo007",
+  "clone_url": "https://forge.example/atlas/repo007.git"
+ },
+ {
+  "name": "repo008",
+  "full_name": "atlas/repo008",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo008",
+  "clone_url": "https://forge.example/atlas/repo008.git"
+ },
+ {
+  "name": "repo009",
+  "full_name": "atlas/repo009",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo009",
+  "clone_url": "https://forge.example/atlas/repo009.git"
+ },
+ {
+  "name": "repo010",
+  "full_name": "atlas/repo010",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo010",
+  "clone_url": "https://forge.example/atlas/repo010.git"
+ },
+ {
+  "name": "repo011",
+  "full_name": "atlas/repo011",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo011",
+  "clone_url": "https://forge.example/atlas/repo011.git"
+ },
+ {
+  "name": "repo012",
+  "full_name": "atlas/repo012",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo012",
+  "clone_url": "https://forge.example/atlas/repo012.git"
+ },
+ {
+  "name": "repo013",
+  "full_name": "atlas/repo013",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo013",
+  "clone_url": "https://forge.example/atlas/repo013.git"
+ },
+ {
+  "name": "repo014",
+  "full_name": "atlas/repo014",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo014",
+  "clone_url": "https://forge.example/atlas/repo014.git"
+ },
+ {
+  "name": "repo015",
+  "full_name": "atlas/repo015",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo015",
+  "clone_url": "https://forge.example/atlas/repo015.git"
+ },
+ {
+  "name": "repo016",
+  "full_name": "atlas/repo016",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo016",
+  "clone_url": "https://forge.example/atlas/repo016.git"
+ },
+ {
+  "name": "repo017",
+  "full_name": "atlas/repo017",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo017",
+  "clone_url": "https://forge.example/atlas/repo017.git"
+ },
+ {
+  "name": "repo018",
+  "full_name": "atlas/repo018",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo018",
+  "clone_url": "https://forge.example/atlas/repo018.git"
+ },
+ {
+  "name": "repo019",
+  "full_name": "atlas/repo019",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo019",
+  "clone_url": "https://forge.example/atlas/repo019.git"
+ },
+ {
+  "name": "repo020",
+  "full_name": "atlas/repo020",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo020",
+  "clone_url": "https://forge.example/atlas/repo020.git"
+ },
+ {
+  "name": "repo021",
+  "full_name": "atlas/repo021",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo021",
+  "clone_url": "https://forge.example/atlas/repo021.git"
+ },
+ {
+  "name": "repo022",
+  "full_name": "atlas/repo022",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo022",
+  "clone_url": "https://forge.example/atlas/repo022.git"
+ },
+ {
+  "name": "repo023",
+  "full_name": "atlas/repo023",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo023",
+  "clone_url": "https://forge.example/atlas/repo023.git"
+ },
+ {
+  "name": "repo024",
+  "full_name": "atlas/repo024",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo024",
+  "clone_url": "https://forge.example/atlas/repo024.git"
+ },
+ {
+  "name": "repo025",
+  "full_name": "atlas/repo025",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo025",
+  "clone_url": "https://forge.example/atlas/repo025.git"
+ },
+ {
+  "name": "repo026",
+  "full_name": "atlas/repo026",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo026",
+  "clone_url": "https://forge.example/atlas/repo026.git"
+ },
+ {
+  "name": "repo027",
+  "full_name": "atlas/repo027",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo027",
+  "clone_url": "https://forge.example/atlas/repo027.git"
+ },
+ {
+  "name": "repo028",
+  "full_name": "atlas/repo028",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo028",
+  "clone_url": "https://forge.example/atlas/repo028.git"
+ },
+ {
+  "name": "repo029",
+  "full_name": "atlas/repo029",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo029",
+  "clone_url": "https://forge.example/atlas/repo029.git"
+ },
+ {
+  "name": "repo030",
+  "full_name": "atlas/repo030",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo030",
+  "clone_url": "https://forge.example/atlas/repo030.git"
+ },
+ {
+  "name": "repo031",
+  "full_name": "atlas/repo031",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo031",
+  "clone_url": "https://forge.example/atlas/repo031.git"
+ },
+ {
+  "name": "repo032",
+  "full_name": "atlas/repo032",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo032",
+  "clone_url": "https://forge.example/atlas/repo032.git"
+ },
+ {
+  "name": "repo033",
+  "full_name": "atlas/repo033",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo033",
+  "clone_url": "https://forge.example/atlas/repo033.git"
+ },
+ {
+  "name": "repo034",
+  "full_name": "atlas/repo034",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo034",
+  "clone_url": "https://forge.example/atlas/repo034.git"
+ },
+ {
+  "name": "repo035",
+  "full_name": "atlas/repo035",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo035",
+  "clone_url": "https://forge.example/atlas/repo035.git"
+ },
+ {
+  "name": "repo036",
+  "full_name": "atlas/repo036",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo036",
+  "clone_url": "https://forge.example/atlas/repo036.git"
+ },
+ {
+  "name": "repo037",
+  "full_name": "atlas/repo037",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo037",
+  "clone_url": "https://forge.example/atlas/repo037.git"
+ },
+ {
+  "name": "repo038",
+  "full_name": "atlas/repo038",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo038",
+  "clone_url": "https://forge.example/atlas/repo038.git"
+ },
+ {
+  "name": "repo039",
+  "full_name": "atlas/repo039",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo039",
+  "clone_url": "https://forge.example/atlas/repo039.git"
+ },
+ {
+  "name": "repo040",
+  "full_name": "atlas/repo040",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo040",
+  "clone_url": "https://forge.example/atlas/repo040.git"
+ },
+ {
+  "name": "repo041",
+  "full_name": "atlas/repo041",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo041",
+  "clone_url": "https://forge.example/atlas/repo041.git"
+ },
+ {
+  "name": "repo042",
+  "full_name": "atlas/repo042",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo042",
+  "clone_url": "https://forge.example/atlas/repo042.git"
+ },
+ {
+  "name": "repo043",
+  "full_name": "atlas/repo043",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo043",
+  "clone_url": "https://forge.example/atlas/repo043.git"
+ },
+ {
+  "name": "repo044",
+  "full_name": "atlas/repo044",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo044",
+  "clone_url": "https://forge.example/atlas/repo044.git"
+ },
+ {
+  "name": "repo045",
+  "full_name": "atlas/repo045",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo045",
+  "clone_url": "https://forge.example/atlas/repo045.git"
+ },
+ {
+  "name": "repo046",
+  "full_name": "atlas/repo046",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo046",
+  "clone_url": "https://forge.example/atlas/repo046.git"
+ },
+ {
+  "name": "repo047",
+  "full_name": "atlas/repo047",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo047",
+  "clone_url": "https://forge.example/atlas/repo047.git"
+ },
+ {
+  "name": "repo048",
+  "full_name": "atlas/repo048",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo048",
+  "clone_url": "https://forge.example/atlas/repo048.git"
+ },
+ {
+  "name": "repo049",
+  "full_name": "atlas/repo049",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo049",
+  "clone_url": "https://forge.example/atlas/repo049.git"
+ },
+ {
+  "name": "repo050",
+  "full_name": "atlas/repo050",
+  "owner": {
+   "login": "atlas"
+  },
+  "default_branch": "main",
+  "html_url": "https://forge.example/atlas/repo050",
+  "clone_url": "https://forge.example/atlas/repo050.git"
+ }
+]
