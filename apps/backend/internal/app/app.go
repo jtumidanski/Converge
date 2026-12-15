@@ -22,8 +22,7 @@ import (
 	"github.com/jtumidanski/converge/internal/gitx"
 	"github.com/jtumidanski/converge/internal/mirror"
 	"github.com/jtumidanski/converge/internal/provider"
-	"github.com/jtumidanski/converge/internal/provider/github"
-	"github.com/jtumidanski/converge/internal/provider/gitlab"
+	"github.com/jtumidanski/converge/internal/provider/factory"
 	"github.com/jtumidanski/converge/internal/review"
 	"github.com/jtumidanski/converge/internal/session"
 	"github.com/jtumidanski/converge/internal/workspace"
@@ -263,12 +262,10 @@ func New(ctx context.Context, env []string) (*App, error) {
 	httpClient := &http.Client{Timeout: cfg.ProviderTimeout}
 	registry := provider.NewRegistry()
 	for _, pc := range cfg.Providers {
-		var p provider.GitProvider
-		switch pc.Kind {
-		case config.KindGitHub:
-			p = github.New(pc.ID, pc.DisplayName, pc.BaseURL, pc.Token, httpClient, time.Now)
-		case config.KindGitLab:
-			p = gitlab.New(pc.ID, pc.DisplayName, pc.BaseURL, pc.Token, httpClient)
+		p, err := factory.New(pc.ID, pc.DisplayName, pc.Kind, pc.BaseURL, pc.Token, httpClient, time.Now)
+		if err != nil {
+			_ = runner.Close()
+			return nil, err
 		}
 		if err := registry.Register(p); err != nil {
 			_ = runner.Close()

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jtumidanski/converge/internal/identity"
 	"github.com/jtumidanski/converge/internal/provider"
+	"github.com/jtumidanski/converge/internal/provider/factory"
 )
 
 // providerResolverTTL bounds how long a user's decrypted tokens sit in
@@ -133,7 +134,7 @@ func (r *ProviderResolver) build(ctx context.Context, userID string) (*provider.
 		if err != nil {
 			return nil, fmt.Errorf("auth: provider %s: %w", row.Slug(), err)
 		}
-		p, err := buildClient(row.Slug(), row.DisplayName(), row.Kind(), row.BaseURL(), token, r.client, r.now)
+		p, err := factory.New(row.Slug(), row.DisplayName(), row.Kind(), row.BaseURL(), token, r.client, r.now)
 		if err != nil {
 			return nil, err
 		}

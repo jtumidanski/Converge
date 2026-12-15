@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -641,5 +642,71 @@ func TestConcurrentListProvidersAndCreateProviderDoNotDeadlock(t *testing.T) {
 		if err != nil {
 			t.Fatalf("concurrent list/create: %v", err)
 		}
+	}
+}
+
+func TestCreateProviderAcceptsForgejoCaseInsensitively(t *testing.T) {
+	t.Parallel()
+	f := newService(t)
+	ctx := context.Background()
+	user, _, err := f.svc.Register(ctx, auth.Credentials{Username: "fiona", Password: "correcthorse"}, "10.1.0.20")
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	p, err := f.svc.CreateProvider(ctx, user.ID(), auth.ProviderInput{
+		Slug: "fj", Kind: config.Kind("Forgejo"), BaseURL: "https://git.example.com/", Token: "tok-abcdef12",
+	})
+	if err != nil {
+		t.Fatalf("CreateProvider: %v", err)
+	}
+	if p.Kind() != config.KindForgejo || p.BaseURL() != "https://git.example.com" {
+		t.Fatalf("stored kind/base = %q/%q, want forgejo/https://git.example.com", p.Kind(), p.BaseURL())
+	}
+}
+
+func TestCreateProviderRejectsAnUnknownKind(t *testing.T) {
+	t.Parallel()
+	f := newService(t)
+	ctx := context.Background()
+	user, _, err := f.svc.Register(ctx, auth.Credentials{Username: "bob", Password: "correcthorse"}, "10.1.0.21")
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	_, err = f.svc.CreateProvider(ctx, user.ID(), auth.ProviderInput{
+		Slug: "bb", Kind: config.Kind("bitbucket"), BaseURL: "https://bb.example.com", Token: "tok-abcdef12",
+	})
+	if !errors.Is(err, auth.ErrInvalidInput) {
+		t.Fatalf("err = %v, want ErrInvalidInput", err)
+	}
+	if !strings.Contains(err.Error(), "kind must be github, gitlab, forgejo, or gitea") {
+		t.Fatalf("err = %q, want the four-kind message", err)
+	}
+}
+
+// Review Focus 5: switching a provider to forgejo without a base URL must be
+// rejected, whether the base URL is sent empty or omitted.
+func TestUpdateProviderToForgejoWithoutABaseURLIsRejected(t *testing.T) {
+	t.Parallel()
+	for name, base := range map[string]*string{"empty": ptr(""), "omitted": nil} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newService(t)
+			ctx := context.Background()
+			user, _, err := f.svc.Register(ctx, auth.Credentials{Username: "ivan", Password: "correcthorse"}, "10.1.0.22")
+			if err != nil {
+				t.Fatalf("Register: %v", err)
+			}
+			p, err := f.svc.CreateProvider(ctx, user.ID(), auth.ProviderInput{
+				Slug: "work", Kind: config.KindGitHub, Token: "ghp_original1",
+			})
+			if err != nil {
+				t.Fatalf("CreateProvider: %v", err)
+			}
+			kind := config.KindForgejo
+			_, err = f.svc.UpdateProvider(ctx, user.ID(), p.ID(), auth.ProviderPatch{Kind: &kind, BaseURL: base})
+			if !errors.Is(err, auth.ErrInvalidInput) {
+				t.Fatalf("err = %v, want ErrInvalidInput", err)
+			}
+		})
 	}
 }

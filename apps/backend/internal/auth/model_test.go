@@ -85,6 +85,15 @@ func TestNormalizeBaseURL(t *testing.T) {
 	if _, err := auth.NormalizeBaseURL(config.KindGitLab, ""); err == nil {
 		t.Fatal("gitlab with no base url should fail")
 	}
+	for _, kind := range []config.Kind{config.KindForgejo, config.KindGitea} {
+		if _, err := auth.NormalizeBaseURL(kind, ""); err == nil {
+			t.Errorf("%s with no base url should fail", kind)
+		}
+	}
+	got, err = auth.NormalizeBaseURL(config.KindForgejo, "https://git.example.com/")
+	if err != nil || got != "https://git.example.com" {
+		t.Fatalf("forgejo trailing slash = %q, %v; want https://git.example.com, nil", got, err)
+	}
 	for _, bad := range []string{"ftp://x", "not a url", "/relative", "https://"} {
 		if _, err := auth.NormalizeBaseURL(config.KindGitLab, bad); err == nil {
 			t.Errorf("NormalizeBaseURL(%q) = nil error, want one", bad)

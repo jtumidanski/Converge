@@ -104,13 +104,21 @@ func (s *Service) UpdateProvider(ctx context.Context, userID, id string, p Provi
 	if p.DisplayName != nil {
 		row.displayName = displayNameOr(*p.DisplayName, row.slug)
 	}
+	previousKind := row.kind
 	if p.Kind != nil {
 		if row.kind, err = normalizeKind(*p.Kind); err != nil {
 			return UserProvider{}, err
 		}
 	}
-	if p.BaseURL != nil {
-		if row.baseURL, err = NormalizeBaseURL(row.kind, *p.BaseURL); err != nil {
+	baseURL := p.BaseURL
+	if baseURL == nil && row.kind != previousKind && previousKind == config.KindGitHub && row.kind.RequiresBaseURL() {
+		// The stored URL is GitHub's default, which is meaningless for the
+		// new kind: demand an explicit one rather than keep it silently.
+		empty := ""
+		baseURL = &empty
+	}
+	if baseURL != nil {
+		if row.baseURL, err = NormalizeBaseURL(row.kind, *baseURL); err != nil {
 			return UserProvider{}, err
 		}
 	}
@@ -182,14 +190,11 @@ func (s *Service) DeleteProvider(ctx context.Context, userID, id string) error {
 }
 
 func normalizeKind(k config.Kind) (config.Kind, error) {
-	switch config.Kind(strings.ToLower(string(k))) {
-	case config.KindGitHub:
-		return config.KindGitHub, nil
-	case config.KindGitLab:
-		return config.KindGitLab, nil
-	default:
-		return "", fmt.Errorf("auth: kind must be github or gitlab: %w", ErrInvalidInput)
+	kind, ok := config.ParseKind(string(k))
+	if !ok {
+		return "", fmt.Errorf("auth: kind must be github, gitlab, forgejo, or gitea: %w", ErrInvalidInput)
 	}
+	return kind, nil
 }
 
 func displayNameOr(name, slug string) string {

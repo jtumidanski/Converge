@@ -19,6 +19,7 @@ import (
 	"github.com/jtumidanski/converge/internal/config"
 	"github.com/jtumidanski/converge/internal/identity"
 	"github.com/jtumidanski/converge/internal/mirror"
+	"github.com/jtumidanski/converge/internal/provider"
 	"github.com/jtumidanski/converge/internal/session"
 )
 
@@ -112,6 +113,30 @@ func TestNewWiresEverything(t *testing.T) {
 	}
 	if _, err := New(context.Background(), []string{"APP_PORT=1"}); err == nil {
 		t.Error("missing providers must fail startup")
+	}
+}
+
+func TestNewWiresAForgejoProvider(t *testing.T) {
+	root := t.TempDir()
+	env := []string{
+		"PROVIDERS__FJ__TYPE=forgejo",
+		"PROVIDERS__FJ__BASE_URL=https://git.example.com",
+		"PROVIDERS__FJ__TOKEN=tok_x",
+		"WORKSPACE_ROOT=" + filepath.Join(root, "ws"),
+		"REPOSITORY_CACHE_ROOT=" + filepath.Join(root, "cache"),
+		"LOG_LEVEL=error",
+	}
+	a, err := New(context.Background(), env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	p, ok := a.Registry.Get("fj")
+	if !ok {
+		t.Fatal("forgejo provider not registered")
+	}
+	if p.Kind() != provider.KindForgejo {
+		t.Errorf("Kind() = %q, want forgejo", p.Kind())
 	}
 }
 
