@@ -243,6 +243,7 @@ func TestUnauthenticatedRequestsToProtectedRoutesAre401(t *testing.T) {
 	for _, tc := range []struct{ method, path string }{
 		{http.MethodGet, "/api/providers"},
 		{http.MethodGet, "/api/providers/fake/repositories"},
+		{http.MethodGet, "/api/providers/fake/repositories/owner%2Frepo/branches"},
 		{http.MethodPost, "/api/reviews"},
 		{http.MethodGet, "/api/reviews"},
 		{http.MethodGet, "/api/reviews/aaaaaaaa"},
