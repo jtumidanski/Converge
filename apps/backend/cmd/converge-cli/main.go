@@ -15,6 +15,7 @@ import (
 
 	"github.com/jtumidanski/converge/internal/app"
 	"github.com/jtumidanski/converge/internal/buildinfo"
+	"github.com/jtumidanski/converge/internal/identity"
 	"github.com/jtumidanski/converge/internal/review"
 	"github.com/jtumidanski/converge/internal/session"
 )
@@ -70,14 +71,21 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 3
 	}
 	ctx := context.Background()
-	application, err := newApp(ctx, os.Environ())
+	// converge-cli is standalone-only and never opens a database (design
+	// §11): its own call sites below are permanently identity.Standalone().
+	// config.Load builds its vars from a map populated by iterating env in
+	// order, so a later duplicate key wins -- appending this pins the mode
+	// to standalone even if CONVERGE_MODE=hosted leaked in from the calling
+	// process's environment (e.g. exec'd inside the hosted container).
+	application, err := newApp(ctx, append(os.Environ(), "CONVERGE_MODE=standalone"))
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "converge-cli: %v\n", err)
 		return exitCodeForError(err)
 	}
 	defer func() { _ = application.Close() }()
 
-	sess, err := application.Service.Create(ctx, review.CreateInput{ProviderID: *providerID, Repository: *repo, BaseBranch: *base, Changes: changes})
+	// converge-cli always acts on its own behalf, never a hosted user's.
+	sess, err := application.Service.Create(ctx, identity.Standalone(), review.CreateInput{ProviderID: *providerID, Repository: *repo, BaseBranch: *base, Changes: changes})
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "converge-cli: %v\n", err)
 		return exitCodeForError(err)
@@ -109,7 +117,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	// written to metadata.json and describes a real, completed build.
 	var diffErr error
 	if final.Status() == session.StatusReady {
-		src, err := application.Service.CombinedDiffPath(final.ID())
+		src, err := application.Service.CombinedDiffPath(final.ID(), identity.Standalone())
 		if err != nil {
 			diffErr = fmt.Errorf("combined diff: %w", err)
 		} else if err := copyFile(src, filepath.Join(dir, review.CombinedDiffFile)); err != nil {
@@ -128,7 +136,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		code = exitCodeFor(final.Status(), "")
 	}
 	if *cleanup {
-		if err := application.Service.Finish(ctx, final.ID()); err != nil {
+		if err := application.Service.Finish(ctx, final.ID(), identity.Standalone()); err != nil {
 			_, _ = fmt.Fprintf(stderr, "converge-cli: cleanup: %v\n", err)
 		}
 	}

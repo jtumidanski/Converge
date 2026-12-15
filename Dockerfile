@@ -13,12 +13,14 @@ ARG VERSION=dev
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 WORKDIR /src/apps/backend
-RUN apk add --no-cache git
+# build-base: converge links mattn/go-sqlite3, which needs cgo (hosted mode).
+RUN apk add --no-cache git build-base
 COPY apps/backend/go.mod apps/backend/go.sum ./
 RUN go mod download
 COPY apps/backend/ ./
 COPY --from=frontend /src/apps/backend/internal/ui/dist ./internal/ui/dist
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
+# converge needs cgo; converge-cli never opens the database and stays static.
+RUN CGO_ENABLED=1 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
       -ldflags "-s -w -X github.com/jtumidanski/converge/internal/buildinfo.Version=${VERSION}" \
       -o /out/converge ./cmd/converge && \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \

@@ -37,7 +37,7 @@ func (s *server) listReviewFiles(w http.ResponseWriter, r *http.Request) {
 		s.writeFileDiff(w, r, sess.ID(), path)
 		return
 	}
-	files, err := s.deps.Service.Files(sess.ID())
+	files, err := s.deps.Service.Files(sess.ID(), scopeFrom(r))
 	if err != nil {
 		writeDomainError(w, s.deps.Log, err)
 		return
@@ -64,7 +64,7 @@ func (s *server) getReviewFile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) writeFileDiff(w http.ResponseWriter, r *http.Request, id, path string) {
-	fd, err := s.deps.Service.FileDiff(r.Context(), id, path)
+	fd, err := s.deps.Service.FileDiff(r.Context(), id, path, scopeFrom(r))
 	if err != nil {
 		writeDomainError(w, s.deps.Log, err)
 		return
@@ -83,7 +83,7 @@ func (s *server) getReviewDiff(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	path, err := s.deps.Service.CombinedDiffPath(sess.ID())
+	path, err := s.deps.Service.CombinedDiffPath(sess.ID(), scopeFrom(r))
 	if err != nil {
 		writeDomainError(w, s.deps.Log, err)
 		return

@@ -15,8 +15,12 @@ import { strings } from "@/lib/strings";
  * page's breadcrumb, and the theme control, above one centred container that
  * every route shares. Pages no longer set their own max width -- one width and
  * one horizontal padding for all three routes is the point of the redesign.
+ *
+ * The optional `right` slot renders beside the theme control — the hosted
+ * account menu, when there is one — so the shell itself gains no knowledge
+ * of auth.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, right }: { children: ReactNode; right?: ReactNode }) {
   const [segments, setSegmentsState] = useState<BreadcrumbSegment[]>([]);
   // Stable across every render: publishing pages subscribe to this via
   // useBreadcrumbs and must never re-render just because the displayed
@@ -39,7 +43,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex min-w-0 flex-1 items-center px-4">
               <Breadcrumbs />
             </div>
-            <div className="px-4">
+            <div className="flex items-center gap-2 px-4">
+              {right}
               <ThemeToggle />
             </div>
           </header>

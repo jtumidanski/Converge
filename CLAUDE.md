@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Converge is a combined PR/MR review tool: one place to review pull requests and merge requests across hosting providers. The system is a **Go** backend plus a **React/TypeScript** web UI, laid out as `apps/backend` and `apps/frontend`. The backend is one Go module (`github.com/jtumidanski/converge`) producing two binaries, `converge` (HTTP server with the embedded UI) and `converge-cli` (reconstruction proof of concept). Persistence is the filesystem only: mirrors under `REPOSITORY_CACHE_ROOT`, review sessions under `WORKSPACE_ROOT`. All CI logic lives in the root `Makefile` and `tools/`.
+Converge is a combined PR/MR review tool: one place to review pull requests and merge requests across hosting providers. The system is a **Go** backend plus a **React/TypeScript** web UI, laid out as `apps/backend` and `apps/frontend`. The backend is one Go module (`github.com/jtumidanski/converge`) producing two binaries, `converge` (HTTP server with the embedded UI) and `converge-cli` (reconstruction proof of concept). Persistence is the filesystem in standalone mode — mirrors under `REPOSITORY_CACHE_ROOT`, review sessions under `WORKSPACE_ROOT` — plus a SQLite database at `CONVERGE_DATABASE_PATH` in hosted mode. All CI logic lives in the root `Makefile` and `tools/`.
 
 ## Workflow Rules
 
@@ -27,7 +27,7 @@ Repository root (what CI runs):
 - `go test -race -count=1 -tags integration ./...`
 - `go vet ./...`
 - `go tool golangci-lint run` (pinned via the `tool` directive; no separate install)
-- `CGO_ENABLED=0 go build ./...`
+- `CGO_ENABLED=0 go build ./...` (still compiles because go-sqlite3 becomes a stub; hosted mode needs cgo and `db.Open` fails fast without it)
 
 **Frontend** (cwd = `apps/frontend`):
 - `npm ci`
@@ -50,6 +50,18 @@ When refactoring shared types or creating common libraries, prefer straightforwa
 
 - Backend package direction: `api → review → {provider, mirror, workspace, diff, session} → gitx`. Nothing imports `api` or `cmd`; `gitx` imports nothing from the module.
 - `internal/session` owns the `Session` model, `ReviewError`, error codes, and the on-disk store. `internal/review` owns landing resolution, the resolve pipeline, the applicator, and the orchestrating service.
+- Persistence is the filesystem in standalone mode. Hosted mode
+  (`CONVERGE_MODE=hosted`) adds a SQLite database at `CONVERGE_DATABASE_PATH`
+  holding **only** users, login sessions, per-user provider configuration, and
+  lockout counters; review sessions remain `session.json` files and
+  `internal/session` keeps its storage responsibility. `internal/auth/store.go`
+  is the only file in the repository that contains SQL.
+- `internal/identity` and `internal/db` are leaves (stdlib only).
+  `internal/auth` sits beside `provider`/`session` and may import
+  `db`, `config`, `identity`, and `provider`; it must never import `review` or
+  `session`, and `review` must never import `auth`. The account-deletion
+  cascade crosses that boundary through the `auth.Purger` and
+  `auth.ProviderUsage` interfaces, wired in `internal/app`.
 - Every git call goes through `gitx.Runner` with an argument slice, never a shell. Client-supplied strings are validated before they reach git.
 - Provider credentials reach git only through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0`/`GIT_CONFIG_VALUE_0`, never argv and never the stored remote URL.
 - The frontend deviates from `frontend-dev-guidelines` in three agreed ways: Vitest instead of Jest, a thin `fetch` wrapper instead of a caching API client, and plain service objects instead of a `BaseService` class.

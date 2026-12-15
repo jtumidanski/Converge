@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jtumidanski/converge/internal/gitx"
+	"github.com/jtumidanski/converge/internal/identity"
 	"github.com/jtumidanski/converge/internal/jsonapi"
 	"github.com/jtumidanski/converge/internal/mirror"
 	"github.com/jtumidanski/converge/internal/provider"
@@ -99,11 +100,11 @@ func newAPIFixture(t *testing.T) *apiFixture {
 	cleaner := review.NewCleaner(mirrors, ws, log)
 	store := session.NewStore(ws.Root(), 24*time.Hour, cleaner, log, time.Now)
 	svc := review.NewService(review.Deps{
-		Providers: registry, Mirrors: mirrors, Workspaces: ws, Store: store,
+		Providers: provider.NewStaticResolver(registry), Mirrors: mirrors, Workspaces: ws, Store: store,
 		Applicator: review.NewCherryPickApplicator(runner, log), Runner: runner, Log: log,
 		SessionTTL: 24 * time.Hour, MaxConcurrentBuilds: 2, Now: time.Now,
 	})
-	h := NewRouter(Deps{Service: svc, Providers: registry, Log: log})
+	h := NewRouter(Deps{Service: svc, Providers: provider.NewStaticResolver(registry), Log: log})
 	return &apiFixture{handler: h, svc: svc, prov: p, src: src, store: store, base: base, sq: sq}
 }
 
@@ -472,7 +473,7 @@ func TestNewRouterStartsAndStopsSweeper(t *testing.T) {
 	}
 	cleaner := review.NewCleaner(mirrors, ws, log)
 	store := session.NewStore(ws.Root(), time.Hour, cleaner, log, time.Now)
-	svc := review.NewService(review.Deps{Providers: registry, Mirrors: mirrors, Workspaces: ws, Store: store, Log: log, Now: time.Now})
+	svc := review.NewService(review.Deps{Providers: provider.NewStaticResolver(registry), Mirrors: mirrors, Workspaces: ws, Store: store, Log: log, Now: time.Now})
 
 	id, err := session.NewID()
 	if err != nil {
@@ -489,13 +490,13 @@ func TestNewRouterStartsAndStopsSweeper(t *testing.T) {
 
 	buildCtx, cancel := context.WithCancel(context.Background())
 	_ = NewRouter(Deps{
-		Service: svc, Providers: registry, Log: log,
+		Service: svc, Providers: provider.NewStaticResolver(registry), Log: log,
 		BuildContext: buildCtx, Store: store, CleanupInterval: 10 * time.Millisecond,
 	})
 
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		if got, ok := store.Get(id); ok && got.Status() == session.StatusExpired {
+		if got, ok := store.Get(id, identity.Standalone()); ok && got.Status() == session.StatusExpired {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -521,7 +522,7 @@ func TestNewRouterStartsAndStopsSweeper(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(150 * time.Millisecond)
-	if got, ok := store.Get(id2); !ok || got.Status() != session.StatusCreating {
+	if got, ok := store.Get(id2, identity.Standalone()); !ok || got.Status() != session.StatusCreating {
 		t.Errorf("session swept after BuildContext was cancelled: %+v", got)
 	}
 }
@@ -542,7 +543,7 @@ func TestUIRouteServesRealIndexHTMLAndRejectsNonGET(t *testing.T) {
 		"index.html": &fstest.MapFile{Data: []byte("<html>real ui</html>")},
 	}
 
-	handler := NewRouter(Deps{Providers: registry, Log: log, UI: uiFS, UIPresent: true})
+	handler := NewRouter(Deps{Providers: provider.NewStaticResolver(registry), Log: log, UI: uiFS, UIPresent: true})
 
 	w := do(t, handler, http.MethodGet, "/", "")
 	if w.Code != http.StatusOK || w.Body.String() != "<html>real ui</html>" {

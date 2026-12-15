@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/jtumidanski/converge/internal/auth"
 	"github.com/jtumidanski/converge/internal/jsonapi"
 	"github.com/jtumidanski/converge/internal/provider"
 	"github.com/jtumidanski/converge/internal/review"
@@ -29,6 +30,10 @@ func writeDomainError(w http.ResponseWriter, log *slog.Logger, err error) {
 }
 
 func classify(err error) (int, string, string) {
+	var ae *auth.Error
+	if errors.As(err, &ae) {
+		return ae.Status(), string(ae.Code), ae.Message
+	}
 	var ie *review.InputError
 	if errors.As(err, &ie) {
 		return http.StatusBadRequest, string(ie.Code), ie.Message
@@ -53,7 +58,7 @@ func classify(err error) (int, string, string) {
 	switch {
 	case errors.Is(err, provider.ErrAuth):
 		return http.StatusBadGateway, "PROVIDER_AUTH", "The configured provider token was rejected."
-	case errors.Is(err, provider.ErrNotFound), errors.Is(err, session.ErrNotFound):
+	case errors.Is(err, provider.ErrNotFound), errors.Is(err, session.ErrNotFound), errors.Is(err, auth.ErrNotFound):
 		return http.StatusNotFound, "NOT_FOUND", "The requested resource does not exist."
 	case errors.Is(err, provider.ErrUnavailable):
 		return http.StatusServiceUnavailable, "PROVIDER_UNAVAILABLE", "The provider is unavailable right now."

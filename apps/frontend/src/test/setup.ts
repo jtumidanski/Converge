@@ -25,6 +25,7 @@ afterEach(() => {
   cleanup();
   resetMatchMedia();
   localStorage.clear();
+  sessionStorage.clear();
   // jsdom shares one document per file; a test that went dark must not leak.
   document.documentElement.className = "";
   document.documentElement.style.colorScheme = "";

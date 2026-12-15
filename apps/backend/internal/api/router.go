@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jtumidanski/converge/internal/auth"
+	"github.com/jtumidanski/converge/internal/config"
 	"github.com/jtumidanski/converge/internal/jsonapi"
 	"github.com/jtumidanski/converge/internal/provider"
 	"github.com/jtumidanski/converge/internal/review"
@@ -17,7 +19,7 @@ import (
 // Deps are the router's collaborators.
 type Deps struct {
 	Service   *review.Service
-	Providers *provider.Registry
+	Providers provider.Resolver
 	Log       *slog.Logger
 	UI        fs.FS
 	UIPresent bool
@@ -40,6 +42,24 @@ type Deps struct {
 	// wait for it to return before the shared git directories it depends on
 	// are removed. NewRouter substitutes a private WaitGroup when it is nil.
 	Background *sync.WaitGroup
+
+	// Mode decides whether the auth and settings routes are registered at all
+	// and whether the auth middlewares are constructed. In standalone mode
+	// the absence of a route *is* the 404 behaviour FR-4.3 requires, so no
+	// handler contains a "return 404 in standalone" branch.
+	Mode config.Mode
+	// Auth is non-nil only in hosted mode.
+	Auth *auth.Service
+	// SecureCookies and TrustedProxy come straight from configuration.
+	SecureCookies bool
+	TrustedProxy  bool
+	// LoginSessionTTL sets the session cookie's Max-Age.
+	LoginSessionTTL time.Duration
+	// AuthSweep, when set, is run every CleanupInterval alongside the
+	// review-session sweeper.
+	AuthSweep func(context.Context) error
+	// DBPing, when set, makes /healthz report database reachability.
+	DBPing func(context.Context) error
 }
 
 type server struct {
@@ -67,9 +87,30 @@ func NewRouter(d Deps) http.Handler {
 			d.Store.RunSweeper(buildCtx, d.CleanupInterval)
 		}()
 	}
+	if d.AuthSweep != nil && d.CleanupInterval > 0 {
+		d.Background.Add(1)
+		go func() {
+			defer d.Background.Done()
+			ticker := time.NewTicker(d.CleanupInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-buildCtx.Done():
+					return
+				case <-ticker.C:
+					if err := d.AuthSweep(buildCtx); err != nil {
+						d.Log.Warn("auth sweep failed", slog.String("error", err.Error()))
+					}
+				}
+			}
+		}()
+	}
 	s := &server{deps: d, buildCtx: buildCtx}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
+	// Registered in both modes and always unauthenticated: this is the SPA's
+	// first call.
+	mux.HandleFunc("GET /api/auth/mode", s.authMode)
 	mux.HandleFunc("GET /api/providers", s.listProviders)
 	mux.HandleFunc("GET /api/providers/{provider}/repositories", s.listRepositories)
 	// {repo} (a single wildcard segment, not {repo...}) is correct here: Go's
@@ -87,6 +128,22 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/reviews/{id}/files", s.listReviewFiles)
 	mux.HandleFunc("GET /api/reviews/{id}/files/{path...}", s.getReviewFile)
 	mux.HandleFunc("GET /api/reviews/{id}/diff", s.getReviewDiff)
+	if d.Mode == config.ModeHosted {
+		// Registered only in hosted mode. In standalone the existing "/api/"
+		// catch-all below produces the 404s FR-4.3 requires, so no handler
+		// contains a "return 404 in standalone" branch — the absence of a
+		// route *is* the behaviour.
+		mux.HandleFunc("POST /api/auth/register", s.register)
+		mux.HandleFunc("POST /api/auth/login", s.login)
+		mux.HandleFunc("POST /api/auth/logout", s.logout)
+		mux.HandleFunc("GET /api/auth/me", s.currentUser)
+		mux.HandleFunc("DELETE /api/auth/me", s.deleteAccount)
+		mux.HandleFunc("POST /api/auth/password", s.changePassword)
+		mux.HandleFunc("GET /api/settings/providers", s.listUserProviders)
+		mux.HandleFunc("POST /api/settings/providers", s.createUserProvider)
+		mux.HandleFunc("PATCH /api/settings/providers/{id}", s.updateUserProvider)
+		mux.HandleFunc("DELETE /api/settings/providers/{id}", s.deleteUserProvider)
+	}
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		_ = jsonapi.WriteError(w, http.StatusNotFound, "NOT_FOUND", jsonapi.StatusTitle(http.StatusNotFound), "No such endpoint.")
 	})
@@ -103,5 +160,14 @@ func NewRouter(d Deps) http.Handler {
 		// non-nil Deps.UI alongside the existing "/api/" catch-all.
 		mux.Handle("/", uiHandler(d.UI, d.UIPresent))
 	}
-	return withMiddleware(mux, d.Log)
+	var handler http.Handler = mux
+	if d.Mode == config.ModeHosted {
+		// Innermost first: authenticate wraps the mux, originGuard wraps
+		// authenticate, so the guard runs first. Constructed only in hosted
+		// mode, so standalone's request path gains exactly zero comparisons
+		// (design §7).
+		handler = s.authenticate(handler)
+		handler = s.originGuard(handler)
+	}
+	return withMiddleware(handler, d.Log)
 }

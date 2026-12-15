@@ -10,11 +10,11 @@ function Publisher({ label }: { label: string }) {
   return <p>page body</p>;
 }
 
-function renderShell(children: React.ReactNode) {
+function renderShell(children: React.ReactNode, right?: React.ReactNode) {
   return render(
     <ThemeProvider>
       <MemoryRouter>
-        <AppShell>{children}</AppShell>
+        <AppShell right={right}>{children}</AppShell>
       </MemoryRouter>
     </ThemeProvider>,
   );
@@ -67,5 +67,15 @@ describe("AppShell", () => {
     expect(main.className).toContain("mx-auto");
     expect(main.className).toContain("max-w-[80rem]");
     expect(main.className).toContain("px-6");
+  });
+
+  it("renders the optional right slot beside the theme control", () => {
+    renderShell(<p>page content</p>, <button type="button">account menu</button>);
+    expect(screen.getByRole("button", { name: "account menu" })).toBeInTheDocument();
+  });
+
+  it("renders no right slot content when none is passed", () => {
+    renderShell(<p>page content</p>);
+    expect(screen.queryByRole("button", { name: "account menu" })).not.toBeInTheDocument();
   });
 });
