@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { UserProviderForm } from "@/components/features/settings/UserProviderForm";
 import { UserProviderList } from "@/components/features/settings/UserProviderList";
 import { useUserProviders } from "@/lib/hooks/api/useUserProviders";
+import { useBreadcrumbs } from "@/lib/breadcrumbs/useBreadcrumbs";
+import { strings } from "@/lib/strings";
 import type { UserProvider } from "@/types/models/auth";
 
 type Panel = { mode: "closed" } | { mode: "create" } | { mode: "edit"; provider: UserProvider };
@@ -17,13 +19,14 @@ type Panel = { mode: "closed" } | { mode: "create" } | { mode: "edit"; provider:
 export function ProviderSettingsPage() {
   const { data: providers, isLoading, error, refetch } = useUserProviders();
   const [panel, setPanel] = useState<Panel>({ mode: "closed" });
+  useBreadcrumbs(useMemo(() => [{ label: strings.settings }, { label: strings.providers }], []));
 
   function close() {
     setPanel({ mode: "closed" });
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-10">
+    <div>
       <PageHeader
         title="Provider settings"
         description="Manage the GitHub and GitLab tokens Converge uses on your behalf."

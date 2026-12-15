@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "react-router";
@@ -8,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { useRegister } from "@/lib/hooks/api/useAuth";
 import { registerSchema, type RegisterFormData } from "@/lib/schemas/auth";
 import { applyServerError } from "@/lib/api/formErrors";
+import { useBreadcrumbs } from "@/lib/breadcrumbs/useBreadcrumbs";
+import { strings } from "@/lib/strings";
 
 /**
  * RegisterPage creates a new Converge account. A fresh account always has
@@ -17,6 +20,7 @@ import { applyServerError } from "@/lib/api/formErrors";
 export function RegisterPage() {
   const navigate = useNavigate();
   const register_ = useRegister();
+  useBreadcrumbs(useMemo(() => [{ label: strings.register }], []));
   const {
     register,
     handleSubmit,
@@ -41,7 +45,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md p-10">
+    <div className="mx-auto max-w-md">
       <PageHeader title="Create an account" description="Register a new Converge account." />
       <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="flex flex-col gap-1.5">

@@ -17,6 +17,8 @@ import {
 } from "@/lib/schemas/auth";
 import { applyServerError } from "@/lib/api/formErrors";
 import { clearAccountData } from "@/lib/storage/accountData";
+import { useBreadcrumbs } from "@/lib/breadcrumbs/useBreadcrumbs";
+import { strings } from "@/lib/strings";
 
 /**
  * AccountSettingsPage hosts two independent react-hook-form instances: change
@@ -26,9 +28,10 @@ import { clearAccountData } from "@/lib/storage/accountData";
  */
 export function AccountSettingsPage() {
   const { data: user } = useCurrentUser();
+  useBreadcrumbs(useMemo(() => [{ label: strings.settings }, { label: strings.account }], []));
 
   return (
-    <div className="mx-auto max-w-2xl p-10">
+    <div>
       <PageHeader
         title="Account settings"
         description="Change your password or delete your account."

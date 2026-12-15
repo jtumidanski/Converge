@@ -3,6 +3,11 @@
  */
 export const strings = {
   appName: "Converge",
+  logIn: "Log in",
+  register: "Register",
+  settings: "Settings",
+  providers: "Providers",
+  account: "Account",
   provider: "Provider",
   repository: "Repository",
   base: "Base",

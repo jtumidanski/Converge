@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -8,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { useLogin } from "@/lib/hooks/api/useAuth";
 import { loginSchema, type LoginFormData } from "@/lib/schemas/auth";
 import { applyServerError, safeNext } from "@/lib/api/formErrors";
+import { useBreadcrumbs } from "@/lib/breadcrumbs/useBreadcrumbs";
+import { strings } from "@/lib/strings";
 
 /**
  * LoginPage signs a visitor in and returns them to the path they were
@@ -21,6 +24,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const login = useLogin();
+  useBreadcrumbs(useMemo(() => [{ label: strings.logIn }], []));
   const {
     register,
     handleSubmit,
@@ -41,7 +45,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md p-10">
+    <div className="mx-auto max-w-md">
       <PageHeader title="Log in" description="Sign in to your Converge account." />
       <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="flex flex-col gap-1.5">

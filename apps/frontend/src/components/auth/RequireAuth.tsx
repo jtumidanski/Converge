@@ -11,7 +11,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { data, isPending, isError } = useCurrentUser();
   const location = useLocation();
   if (isPending) {
-    return <div className="p-10" aria-busy="true" />;
+    return <div aria-busy="true" />;
   }
   if (isError || !data) {
     const next = encodeURIComponent(location.pathname + location.search);
