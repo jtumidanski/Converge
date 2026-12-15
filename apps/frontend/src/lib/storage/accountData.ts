@@ -1,5 +1,5 @@
 import { removeKeys, removeSessionKeys } from "@/lib/storage/store";
-import { isSelectionKey } from "@/lib/hooks/useSelection";
+import { isSelectionKey } from "@/lib/storage/selection";
 import { RECENTS_KEY } from "@/lib/storage/recents";
 import { isViewedKey } from "@/lib/storage/viewed";
 

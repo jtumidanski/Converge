@@ -3,7 +3,7 @@ import { clearAccountData } from "@/lib/storage/accountData";
 import { RECENTS_KEY } from "@/lib/storage/recents";
 import { CHANGE_FILTERS_KEY } from "@/lib/storage/changeFilters";
 import { viewedKey } from "@/lib/storage/viewed";
-import { selectionKey } from "@/lib/hooks/useSelection";
+import { selectionKey } from "@/lib/storage/selection";
 import { THEME_STORAGE_KEY } from "@/lib/theme/types";
 
 afterEach(() => {
