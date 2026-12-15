@@ -266,3 +266,88 @@ func TestBoolVars(t *testing.T) {
 		t.Fatal("CONVERGE_SECURE_COOKIES=yes should be rejected")
 	}
 }
+
+func TestParseKind(t *testing.T) {
+	tests := []struct {
+		in   string
+		want Kind
+		ok   bool
+	}{
+		{"github", KindGitHub, true},
+		{"GitLab", KindGitLab, true},
+		{"FORGEJO", KindForgejo, true},
+		{"Gitea", KindGitea, true},
+		{"bitbucket", "", false},
+		{"", "", false},
+	}
+	for _, tc := range tests {
+		got, ok := ParseKind(tc.in)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("ParseKind(%q) = %q,%v want %q,%v", tc.in, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestKindRequiresBaseURL(t *testing.T) {
+	want := map[Kind]bool{KindGitHub: false, KindGitLab: true, KindForgejo: true, KindGitea: true}
+	for k, w := range want {
+		if got := k.RequiresBaseURL(); got != w {
+			t.Errorf("%s.RequiresBaseURL() = %v, want %v", k, got, w)
+		}
+	}
+}
+
+func TestLoadForgejoAndGiteaProviders(t *testing.T) {
+	cfg, err := Load([]string{
+		"PROVIDERS__HOME__TYPE=Forgejo",
+		"PROVIDERS__HOME__BASE_URL=https://git.example.com/forgejo/",
+		"PROVIDERS__HOME__TOKEN=fj_x",
+		"PROVIDERS__TEA__TYPE=GITEA",
+		"PROVIDERS__TEA__BASE_URL=https://tea.example.com",
+		"PROVIDERS__TEA__TOKEN=gt_x",
+	})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	home, ok := cfg.Provider("home")
+	if !ok || home.Kind != KindForgejo || home.BaseURL != "https://git.example.com/forgejo" {
+		t.Errorf("home = %+v", home)
+	}
+	tea, ok := cfg.Provider("tea")
+	if !ok || tea.Kind != KindGitea {
+		t.Errorf("tea = %+v", tea)
+	}
+}
+
+func TestLoadProviderTypeErrors(t *testing.T) {
+	tests := []struct {
+		name     string
+		env      []string
+		variable string
+		reason   string
+	}{
+		{"unknown type", []string{"PROVIDERS__X__TYPE=bitbucket", "PROVIDERS__X__TOKEN=t"},
+			"PROVIDERS__X__TYPE", "must be github, gitlab, forgejo, or gitea"},
+		{"forgejo needs base", []string{"PROVIDERS__X__TYPE=forgejo", "PROVIDERS__X__TOKEN=t"},
+			"PROVIDERS__X__BASE_URL", "is required for forgejo providers"},
+		{"gitea needs base", []string{"PROVIDERS__X__TYPE=gitea", "PROVIDERS__X__TOKEN=t"},
+			"PROVIDERS__X__BASE_URL", "is required for gitea providers"},
+		{"bad scheme", []string{"PROVIDERS__X__TYPE=forgejo", "PROVIDERS__X__TOKEN=t", "PROVIDERS__X__BASE_URL=ftp://secret-host.example"},
+			"PROVIDERS__X__BASE_URL", "must be an absolute http(s) URL"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := Load(tc.env)
+			var ce *Error
+			if !errors.As(err, &ce) {
+				t.Fatalf("err = %v, want *Error", err)
+			}
+			if ce.Variable != tc.variable || ce.Reason != tc.reason {
+				t.Errorf("got %q / %q, want %q / %q", ce.Variable, ce.Reason, tc.variable, tc.reason)
+			}
+			if strings.Contains(err.Error(), "secret-host") {
+				t.Errorf("error leaks value: %v", err)
+			}
+		})
+	}
+}

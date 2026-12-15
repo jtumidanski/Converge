@@ -19,7 +19,25 @@ type Kind string
 const (
 	KindGitHub Kind = "github"
 	KindGitLab Kind = "gitlab"
+	// KindForgejo and KindGitea are served by the same Gitea-compatible adapter.
+	KindForgejo Kind = "forgejo"
+	KindGitea   Kind = "gitea"
 )
+
+// ParseKind maps a case-insensitive provider type name to a Kind.
+func ParseKind(s string) (Kind, bool) {
+	switch k := Kind(strings.ToLower(s)); k {
+	case KindGitHub, KindGitLab, KindForgejo, KindGitea:
+		return k, true
+	}
+	return "", false
+}
+
+// RequiresBaseURL reports whether providers of this kind must configure BASE_URL
+// (only GitHub has a default host).
+func (k Kind) RequiresBaseURL() bool {
+	return k != KindGitHub
+}
 
 // Mode selects the shape of the process. The two modes are mutually
 // exclusive and fixed for the process lifetime (FR-1.6).
@@ -339,22 +357,19 @@ func buildProvider(name string, keys map[string]string) (ProviderConfig, error) 
 		}
 	}
 	p := ProviderConfig{ID: providerID(name), Name: name}
-	switch Kind(strings.ToLower(keys["TYPE"])) {
-	case KindGitHub:
-		p.Kind = KindGitHub
-	case KindGitLab:
-		p.Kind = KindGitLab
-	default:
-		return ProviderConfig{}, &Error{Variable: varName("TYPE"), Reason: "must be github or gitlab"}
+	kind, ok := ParseKind(keys["TYPE"])
+	if !ok {
+		return ProviderConfig{}, &Error{Variable: varName("TYPE"), Reason: "must be github, gitlab, forgejo, or gitea"}
 	}
+	p.Kind = kind
 	if keys["TOKEN"] == "" {
 		return ProviderConfig{}, &Error{Variable: varName("TOKEN"), Reason: "is required"}
 	}
 	p.Token = NewSecret(keys["TOKEN"])
 	base := keys["BASE_URL"]
 	if base == "" {
-		if p.Kind == KindGitLab {
-			return ProviderConfig{}, &Error{Variable: varName("BASE_URL"), Reason: "is required for gitlab providers"}
+		if p.Kind.RequiresBaseURL() {
+			return ProviderConfig{}, &Error{Variable: varName("BASE_URL"), Reason: "is required for " + string(p.Kind) + " providers"}
 		}
 		base = defaultGitHubBaseURL
 	}
