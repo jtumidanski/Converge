@@ -36,7 +36,7 @@ export function AccountSettingsPage() {
         title="Account settings"
         description="Change your password or delete your account."
       />
-      <div className="mt-6 flex flex-col gap-8">
+      <div className="mt-6 flex max-w-2xl flex-col gap-8">
         <AccountDetails username={user?.username} createdAt={user?.createdAt} />
         <ChangePasswordForm />
         <DeleteAccountForm username={user?.username ?? ""} />

@@ -39,7 +39,7 @@ export function ProviderSettingsPage() {
           ) : undefined
         }
       />
-      <div className="mt-6 flex flex-col gap-6">
+      <div className="mt-6 flex max-w-3xl flex-col gap-6">
         {panel.mode === "create" ? (
           <UserProviderForm mode="create" onSubmitted={close} onCancel={close} />
         ) : null}
