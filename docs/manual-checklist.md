@@ -46,27 +46,37 @@ Record the result and the date for each row.
 
 ## Forgejo
 
-- [ ] **Private-CA setup.** Run against a Forgejo instance whose certificate
+Last run: 2026-12-17, image `0.0.0-5f3aa57`, self-hosted Forgejo behind a
+private CA.
+
+- [x] **Private-CA setup.** Run against a Forgejo instance whose certificate
       comes from a private CA, trusted via the README's derived image (recipe 1)
       or combined bundle (recipe 2, both `SSL_CERT_FILE` and `GIT_SSL_CAINFO`).
       A GitHub or GitLab provider configured alongside it still works.
-- [ ] **Browse and search repositories.** The list and search return
+      *Both recipes pass. Recipe 2 first failed because git's isolated
+      environment dropped `GIT_SSL_CAINFO`; fixed in `gitx` (forwards
+      `GIT_SSL_CAINFO`/`GIT_SSL_CAPATH`). The other-provider-alongside case
+      was not re-run.*
+- [x] **Browse and search repositories.** The list and search return
       repositories; note whether repositories of organisations the user is a
-      member of appear.
-- [ ] **Branches.** The branch list loads and marks the default branch.
-- [ ] **Merged-PR list.** Closed-but-unmerged PRs are excluded.
-- [ ] **Combined review.** Select a merge-commit PR plus a rebase or
+      member of appear. *Organisation repositories appear.*
+- [x] **Branches.** The branch list loads and marks the default branch.
+- [x] **Merged-PR list.** Closed-but-unmerged PRs are excluded.
+- [x] **Combined review.** Select a merge-commit PR plus a rebase or
       fast-forward PR (and a squash PR if the instance allows it). The diff
-      contains every selected change.
-- [ ] **Clone over HTTPS.** The build clones the repository, which proves the
+      contains every selected change. *One two-parent merge commit plus one
+      single-parent landing; both changes present.*
+- [x] **Clone over HTTPS.** The build clones the repository, which proves the
       `oauth2` git user is accepted.
-- [ ] **Scope-minimal token.** A token with exactly `read:repository` and
+- [x] **Scope-minimal token.** A token with exactly `read:repository` and
       `read:user` makes every screen work. If any call returns 403, record the
-      missing scope and correct the README.
-- [ ] **Pagination headers.** Record whether the pulls and commits responses
-      carry a `Link` header.
-- [ ] **Token-leak sweep.** Grep the server logs for the Forgejo token; no match.
-- [ ] **Gitea kind.** A provider with `TYPE=gitea` shows the `Gitea` badge.
+      missing scope and correct the README. *No 403.*
+- [x] **Pagination headers.** Record whether the pulls and commits responses
+      carry a `Link` header. *Repositories, pulls, and PR commits all carry
+      `Link` (`next`/`last`) plus `X-Total-Count`.*
+- [x] **Token-leak sweep.** Grep the server logs for the Forgejo token; no match.
+      *Also absent from `/data` and the mirror's remote URL.*
+- [x] **Gitea kind.** A provider with `TYPE=gitea` shows the `Gitea` badge.
 
 ## Errors and lifecycle
 

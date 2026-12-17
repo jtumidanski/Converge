@@ -24,7 +24,7 @@ Conflicts and dependencies on unselected work are reported, never guessed around
 ## Requirements
 
 - git 2.45 or newer on `PATH` (the packaged container image ships alpine
-  3.22's git, 2.49.1)
+  3.25's git, 2.56.1)
 - Go 1.26+ and Node 22 to build from source
 - Docker to run the packaged image
 - `make dev` specifically requires bash 5.1+ (it uses `wait -n` on two PIDs).
@@ -97,9 +97,10 @@ PROVIDERS__HOME__DISPLAY_NAME=Home Forgejo
 
 A Forgejo or Gitea access token needs `read:repository` (repositories,
 branches, pull requests, and their commits) and `read:user` (listing the
-repositories the token's user can access). These scopes are as designed and
-have not yet been confirmed by a manual run against a real instance; if a
-screen returns a permission error, check the token scopes first.
+repositories the token's user can access, including repositories of
+organisations the user belongs to). A token with exactly these two scopes was
+verified against a live Forgejo instance; if a screen returns a permission
+error, check the token scopes first.
 
 Startup fails with a message naming the offending variable, never its value,
 when a provider is misconfigured, no provider is configured, git is missing, or
@@ -142,13 +143,12 @@ GIT_SSL_CAINFO=/certs/bundle.pem
 
 `SSL_CERT_FILE` covers Go and `GIT_SSL_CAINFO` covers git. Converge forwards
 only `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` into git's otherwise isolated
-environment. The file must be the
-combined bundle, not your CA alone: `SSL_CERT_FILE` replaces Go's default
-certificate file, so a CA-only file would make every other provider (GitHub,
-GitLab) fail certificate verification.
+environment. The file must be the combined bundle, not your CA alone:
+`SSL_CERT_FILE` replaces Go's default certificate file, so a CA-only file would
+make every other provider (GitHub, GitLab) fail certificate verification.
 
-These recipes have not yet been verified end to end against a private-CA
-instance; the manual checklist covers that.
+Both recipes have been verified end to end (repository browsing, HTTPS clone,
+and a combined review) against a Forgejo instance behind a private CA.
 
 ### Security posture
 
