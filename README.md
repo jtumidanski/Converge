@@ -140,7 +140,9 @@ SSL_CERT_FILE=/certs/bundle.pem
 GIT_SSL_CAINFO=/certs/bundle.pem
 ```
 
-`SSL_CERT_FILE` covers Go and `GIT_SSL_CAINFO` covers git. The file must be the
+`SSL_CERT_FILE` covers Go and `GIT_SSL_CAINFO` covers git. Converge forwards
+only `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` into git's otherwise isolated
+environment. The file must be the
 combined bundle, not your CA alone: `SSL_CERT_FILE` replaces Go's default
 certificate file, so a CA-only file would make every other provider (GitHub,
 GitLab) fail certificate verification.

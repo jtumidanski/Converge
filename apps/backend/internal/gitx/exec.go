@@ -83,7 +83,7 @@ func (r *ExecRunner) Version(ctx context.Context) (string, error) {
 }
 
 func (r *ExecRunner) baseEnv() []string {
-	return []string{
+	env := []string{
 		"PATH=" + os.Getenv("PATH"),
 		"HOME=" + r.homeDir,
 		"GIT_TERMINAL_PROMPT=0",
@@ -94,6 +94,15 @@ func (r *ExecRunner) baseEnv() []string {
 		"GIT_COMMITTER_NAME=" + identityName,
 		"GIT_COMMITTER_EMAIL=" + identityEmail,
 	}
+	// The environment is otherwise isolated. These two are the exception:
+	// operator CA trust for git (see README, private certificate authorities,
+	// recipe 2). They carry filesystem paths, not secrets.
+	for _, k := range []string{"GIT_SSL_CAINFO", "GIT_SSL_CAPATH"} {
+		if v := os.Getenv(k); v != "" {
+			env = append(env, k+"="+v)
+		}
+	}
+	return env
 }
 
 func (r *ExecRunner) timeoutFor(s Spec) time.Duration {
