@@ -103,3 +103,37 @@ func TestExecRunnerTimeout(t *testing.T) {
 type blockingReader struct{}
 
 func (blockingReader) Read([]byte) (int, error) { select {} }
+
+// Operator CA trust is the one exception to git's isolated environment.
+func TestBaseEnvForwardsOnlyGitCATrustVariables(t *testing.T) {
+	r := newRunner(t)
+	t.Setenv("GIT_SSL_CAINFO", "/certs/bundle.pem")
+	t.Setenv("GIT_SSL_CAPATH", "/certs/dir")
+	t.Setenv("GIT_SSL_NO_VERIFY", "1")
+	env := r.baseEnv()
+	has := func(entry string) bool {
+		for _, e := range env {
+			if e == entry {
+				return true
+			}
+		}
+		return false
+	}
+	if !has("GIT_SSL_CAINFO=/certs/bundle.pem") || !has("GIT_SSL_CAPATH=/certs/dir") {
+		t.Errorf("CA variables not forwarded: %v", env)
+	}
+	if has("GIT_SSL_NO_VERIFY=1") {
+		t.Errorf("unrelated variable forwarded: %v", env)
+	}
+}
+
+func TestBaseEnvOmitsEmptyGitCATrustVariables(t *testing.T) {
+	r := newRunner(t)
+	t.Setenv("GIT_SSL_CAINFO", "")
+	t.Setenv("GIT_SSL_CAPATH", "")
+	for _, e := range r.baseEnv() {
+		if strings.HasPrefix(e, "GIT_SSL_CA") {
+			t.Errorf("empty variable forwarded: %q", e)
+		}
+	}
+}

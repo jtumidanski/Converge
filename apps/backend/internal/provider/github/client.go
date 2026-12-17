@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jtumidanski/converge/internal/config"
@@ -20,15 +18,6 @@ import (
 const (
 	// APIVersion is sent on every request via the X-GitHub-Api-Version header.
 	APIVersion = "2022-11-28"
-	// MaxScanPages bounds how many provider pages ensureScanned will fetch
-	// while building the merged-PR cache for one (repo, target) pair.
-	MaxScanPages = 10
-	// ScanCacheTTL is how long a scanned page set is reused before refetching.
-	ScanCacheTTL = 60 * time.Second
-	// MaxScanCacheEntries bounds how many (repo, target) page sets are kept.
-	// The cache key includes the caller-supplied ?target= branch, so without a
-	// cap a client could grow it without limit by varying that parameter.
-	MaxScanCacheEntries = 64
 	// MaxPRCommits bounds how many commits GetChangeCommits will collect.
 	MaxPRCommits = 250
 	// maxSearchPages bounds the /user/repos walk used to answer a repository
@@ -41,8 +30,6 @@ const (
 	providerPage = 100
 )
 
-var linkNextRe = regexp.MustCompile(`<[^>]+>;\s*rel="next"`)
-
 // Client talks to one GitHub instance.
 type Client struct {
 	id          string
@@ -52,8 +39,7 @@ type Client struct {
 	http        *http.Client
 	now         func() time.Time
 
-	mu    sync.Mutex
-	scans map[string]*scanEntry
+	scanner *provider.MergedScanner
 }
 
 // New builds a client; baseURL has no trailing slash.
@@ -61,15 +47,16 @@ func New(id, displayName, baseURL string, token config.Secret, client *http.Clie
 	if now == nil {
 		now = time.Now
 	}
-	return &Client{
+	c := &Client{
 		id:          id,
 		displayName: displayName,
 		baseURL:     baseURL,
 		token:       token,
 		http:        client,
 		now:         now,
-		scans:       map[string]*scanEntry{},
 	}
+	c.scanner = provider.NewMergedScanner(c.fetchMergedPage, c.GetChange, now)
+	return c
 }
 
 func (c *Client) ID() string          { return c.id }
@@ -102,7 +89,7 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 	if err != nil {
 		return false, err
 	}
-	return linkNextRe.MatchString(h.Get("Link")), nil
+	return provider.HasNextLink(h), nil
 }
 
 // repoListQuery builds the /user/repos query for one upstream page.
@@ -267,8 +254,12 @@ func (c *Client) GetChangeCommits(ctx context.Context, repo provider.Repository,
 // CloneURL returns the repository's HTTPS clone URL.
 func (c *Client) CloneURL(repo provider.Repository) string { return repo.CloneURL() }
 
-// AuthorizeGit injects the token through GIT_CONFIG_* env, scoped to the clone host.
+// AuthorizeGit injects the token through GIT_CONFIG_* env, scoped to the clone
+// host, after checking that host against the configured base URL.
 func (c *Client) AuthorizeGit(repo provider.Repository, spec *gitx.Spec) error {
+	if err := provider.CheckCloneOrigin(provider.KindGitHub, c.baseURL, repo.CloneURL()); err != nil {
+		return err
+	}
 	env, err := gitx.CredentialEnv(repo.CloneURL(), provider.GitUser(provider.KindGitHub), c.token.Reveal())
 	if err != nil {
 		return err

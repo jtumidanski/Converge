@@ -56,9 +56,12 @@ When refactoring shared types or creating common libraries, prefer straightforwa
   lockout counters; review sessions remain `session.json` files and
   `internal/session` keeps its storage responsibility. `internal/auth/store.go`
   is the only file in the repository that contains SQL.
-- `internal/identity` and `internal/db` are leaves (stdlib only).
+- `internal/identity`, `internal/db` and `internal/netguard` are leaves (stdlib only).
+  `internal/netguard` holds the hosted-mode SSRF guard: the internal-address
+  predicate, the `CONVERGE_PROVIDER_ALLOWED_HOSTS` allowlist, the connect-time
+  provider transport `internal/app` installs, and the registration-time host check.
   `internal/auth` sits beside `provider`/`session` and may import
-  `db`, `config`, `identity`, and `provider`; it must never import `review` or
+  `db`, `config`, `identity`, `netguard`, and `provider`; it must never import `review` or
   `session`, and `review` must never import `auth`. The account-deletion
   cascade crosses that boundary through the `auth.Purger` and
   `auth.ProviderUsage` interfaces, wired in `internal/app`.

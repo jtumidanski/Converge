@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,9 +22,9 @@ import (
 	"github.com/jtumidanski/converge/internal/db"
 	"github.com/jtumidanski/converge/internal/gitx"
 	"github.com/jtumidanski/converge/internal/mirror"
+	"github.com/jtumidanski/converge/internal/netguard"
 	"github.com/jtumidanski/converge/internal/provider"
-	"github.com/jtumidanski/converge/internal/provider/github"
-	"github.com/jtumidanski/converge/internal/provider/gitlab"
+	"github.com/jtumidanski/converge/internal/provider/factory"
 	"github.com/jtumidanski/converge/internal/review"
 	"github.com/jtumidanski/converge/internal/session"
 	"github.com/jtumidanski/converge/internal/workspace"
@@ -227,6 +228,24 @@ func checkGitVersion(v string) error {
 	return fmt.Errorf("git %s is required, found %s", MinGitVersion, v)
 }
 
+// providerHTTPClient builds the one http.Client every provider API request
+// uses: the standalone registry's clients, and in hosted mode the per-user
+// resolver's clients and the credential verifier. Nothing else in the
+// process shares it.
+//
+// In hosted mode provider base URLs are user-supplied, so the client's
+// transport refuses loopback, private, link-local, unspecified and CGNAT
+// destinations at connect time, unless the target host is on
+// CONVERGE_PROVIDER_ALLOWED_HOSTS. Standalone mode keeps the default
+// transport: its base URLs come from the operator.
+func providerHTTPClient(cfg config.Config, log *slog.Logger) *http.Client {
+	client := &http.Client{Timeout: cfg.ProviderTimeout}
+	if cfg.Mode == config.ModeHosted {
+		client.Transport = netguard.NewTransport(netguard.NewAllowlist(cfg.ProviderAllowedHosts), log)
+	}
+	return client
+}
+
 // New loads configuration and wires every collaborator.
 //
 // REPOSITORY_CACHE_ROOT is created here and passed directly into mirror.New
@@ -260,15 +279,13 @@ func New(ctx context.Context, env []string) (*App, error) {
 		return nil, &config.Error{Variable: "WORKSPACE_ROOT", Reason: "directory could not be created"}
 	}
 
-	httpClient := &http.Client{Timeout: cfg.ProviderTimeout}
+	httpClient := providerHTTPClient(cfg, log)
 	registry := provider.NewRegistry()
 	for _, pc := range cfg.Providers {
-		var p provider.GitProvider
-		switch pc.Kind {
-		case config.KindGitHub:
-			p = github.New(pc.ID, pc.DisplayName, pc.BaseURL, pc.Token, httpClient, time.Now)
-		case config.KindGitLab:
-			p = gitlab.New(pc.ID, pc.DisplayName, pc.BaseURL, pc.Token, httpClient)
+		p, err := factory.New(pc.ID, pc.DisplayName, pc.Kind, pc.BaseURL, pc.Token, httpClient, time.Now)
+		if err != nil {
+			_ = runner.Close()
+			return nil, err
 		}
 		if err := registry.Register(p); err != nil {
 			_ = runner.Close()
@@ -333,6 +350,7 @@ func New(ctx context.Context, env []string) (*App, error) {
 			Throttle:   auth.NewThrottle(authStore, time.Now),
 			Resolver:   providerResolver,
 			Verifier:   auth.NewHTTPVerifier(httpClient, time.Now),
+			HostGuard:  netguard.NewHostGuard(netguard.NewAllowlist(cfg.ProviderAllowedHosts), net.DefaultResolver),
 			Log:        log,
 			Now:        time.Now,
 			SessionTTL: cfg.LoginSessionTTL,

@@ -21,9 +21,11 @@ export function isValidRepositoryName(text: string): boolean {
  * repository full name, or null when it is neither.
  *
  * Accepted: a bare `owner/name` (any depth, as GitLab subgroups need), and a
- * URL under the selected provider's base URL. A URL on any other origin is
- * rejected rather than guessed at -- resolving it against the wrong provider
- * would produce a confusing 404.
+ * URL under the selected provider's base URL (GitHub, GitLab, Forgejo, Gitea).
+ * A URL on any other origin is rejected rather than guessed at -- resolving it
+ * against the wrong provider would produce a confusing 404. When the base URL
+ * has a sub-path (e.g. a Forgejo served under /forgejo), the URL must sit
+ * under that path, which is stripped before the repository name is read.
  */
 export function parseRepositoryInput(text: string, baseUrl: string | undefined): string | null {
   const trimmed = text.trim();
@@ -41,7 +43,12 @@ export function parseRepositoryInput(text: string, baseUrl: string | undefined):
     return null;
   }
   if (url.origin !== base.origin) return null;
+  const basePath = base.pathname.replace(/\/+$/, "");
+  if (basePath !== "" && url.pathname !== basePath && !url.pathname.startsWith(basePath + "/")) {
+    return null;
+  }
   const path = url.pathname
+    .slice(basePath.length)
     .replace(/^\/+/, "")
     .replace(/\/+$/, "")
     .replace(/\.git$/, "");

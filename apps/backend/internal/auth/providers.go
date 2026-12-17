@@ -2,12 +2,14 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
 
 	"github.com/jtumidanski/converge/internal/config"
 	"github.com/jtumidanski/converge/internal/identity"
+	"github.com/jtumidanski/converge/internal/netguard"
 )
 
 // ProviderInput is the shape CreateProvider accepts (FR-5.1, FR-5.2, FR-5.6).
@@ -46,6 +48,9 @@ func (s *Service) CreateProvider(ctx context.Context, userID string, in Provider
 	}
 	baseURL, err := NormalizeBaseURL(kind, in.BaseURL)
 	if err != nil {
+		return UserProvider{}, err
+	}
+	if err := s.checkBaseURLHost(ctx, baseURL); err != nil {
 		return UserProvider{}, err
 	}
 	if in.Token == "" {
@@ -104,13 +109,25 @@ func (s *Service) UpdateProvider(ctx context.Context, userID, id string, p Provi
 	if p.DisplayName != nil {
 		row.displayName = displayNameOr(*p.DisplayName, row.slug)
 	}
+	previousKind := row.kind
 	if p.Kind != nil {
 		if row.kind, err = normalizeKind(*p.Kind); err != nil {
 			return UserProvider{}, err
 		}
 	}
-	if p.BaseURL != nil {
-		if row.baseURL, err = NormalizeBaseURL(row.kind, *p.BaseURL); err != nil {
+	baseURL := p.BaseURL
+	if baseURL == nil && row.kind != previousKind {
+		// The stored URL belongs to the previous kind and is meaningless for
+		// the new one: normalize from empty so GitHub re-derives its default
+		// and the other kinds demand an explicit URL, rather than keep it.
+		empty := ""
+		baseURL = &empty
+	}
+	if baseURL != nil {
+		if row.baseURL, err = NormalizeBaseURL(row.kind, *baseURL); err != nil {
+			return UserProvider{}, err
+		}
+		if err := s.checkBaseURLHost(ctx, row.baseURL); err != nil {
 			return UserProvider{}, err
 		}
 	}
@@ -181,15 +198,43 @@ func (s *Service) DeleteProvider(ctx context.Context, userID, id string) error {
 	return nil
 }
 
-func normalizeKind(k config.Kind) (config.Kind, error) {
-	switch config.Kind(strings.ToLower(string(k))) {
-	case config.KindGitHub:
-		return config.KindGitHub, nil
-	case config.KindGitLab:
-		return config.KindGitLab, nil
-	default:
-		return "", fmt.Errorf("auth: kind must be github or gitlab: %w", ErrInvalidInput)
+// blockedBaseURLMessage is the user-facing reason a base URL is refused at
+// registration. It names no resolved address.
+const blockedBaseURLMessage = "auth: base url resolves to a private or internal address; ask the operator to allow this host"
+
+// checkBaseURLHost is the hosted-mode registration-time SSRF check on an
+// already-normalised base URL. A host that is blocked becomes the existing
+// invalid-input (422) failure. A host that cannot be resolved right now is
+// accepted, and logged: registration without validation has never required
+// a resolvable host, and the provider http.Client's connect-time guard
+// refuses an internal destination whenever a request is actually made. Any
+// other guard error (an unparseable URL, which NormalizeBaseURL already
+// excludes) is returned as itself, a server fault.
+func (s *Service) checkBaseURLHost(ctx context.Context, baseURL string) error {
+	if s.deps.HostGuard == nil {
+		return nil
 	}
+	err := s.deps.HostGuard.CheckURL(ctx, baseURL)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, netguard.ErrBlocked):
+		return fmt.Errorf("%s: %w", blockedBaseURLMessage, ErrInvalidInput)
+	case errors.Is(err, netguard.ErrUnresolved):
+		s.deps.Log.Warn("provider base url host did not resolve at registration; connect-time guard still applies",
+			slog.String("error", err.Error()))
+		return nil
+	default:
+		return fmt.Errorf("auth: check base url host: %w", err)
+	}
+}
+
+func normalizeKind(k config.Kind) (config.Kind, error) {
+	kind, ok := config.ParseKind(string(k))
+	if !ok {
+		return "", fmt.Errorf("auth: kind must be github, gitlab, forgejo, or gitea: %w", ErrInvalidInput)
+	}
+	return kind, nil
 }
 
 func displayNameOr(name, slug string) string {

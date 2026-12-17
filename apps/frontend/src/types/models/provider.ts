@@ -1,6 +1,6 @@
 import type { Resource } from "@/types/api/jsonapi";
 
-export type ProviderKind = "github" | "gitlab";
+export type ProviderKind = "github" | "gitlab" | "forgejo" | "gitea";
 
 export interface ProviderAttributes {
   displayName: string;

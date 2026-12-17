@@ -1,0 +1,10 @@
+{
+ "name": "server",
+ "full_name": "atlas/server",
+ "owner": {
+  "login": "atlas"
+ },
+ "default_branch": "main",
+ "html_url": "https://forge.example/atlas/server",
+ "clone_url": "https://forge.example/atlas/server.git"
+}

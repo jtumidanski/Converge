@@ -145,6 +145,7 @@ export function NewReviewSheet({ open, onOpenChange }: NewReviewSheetProps) {
                 fuzzy filter would hide server results that do not fuzzy-match. */}
             <Command shouldFilter={false} className="rounded-md border border-border">
               <RepositorySearch
+                provider={provider}
                 value={query}
                 onChange={(value) => {
                   setQuery(value);

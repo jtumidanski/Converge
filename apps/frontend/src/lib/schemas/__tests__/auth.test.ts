@@ -156,10 +156,43 @@ describe("userProviderCreateSchema", () => {
     });
     expect(result.success).toBe(true);
   });
+
+  it("requires a base URL for forgejo with the new message", () => {
+    const result = userProviderCreateSchema.safeParse({ ...valid, kind: "forgejo", baseUrl: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === "baseUrl");
+      expect(issue?.message).toBe("This provider kind needs a base URL.");
+    }
+  });
+
+  it("accepts gitea with a base URL", () => {
+    const result = userProviderCreateSchema.safeParse({
+      ...valid,
+      kind: "gitea",
+      baseUrl: "https://tea.example.test",
+    });
+    expect(result.success).toBe(true);
+  });
 });
 
 describe("userProviderEditSchema", () => {
   const base = { displayName: "GitHub", kind: "github" as const, baseUrl: "" };
+
+  it("rejects switching to forgejo with no base URL", () => {
+    const result = userProviderEditSchema.safeParse({ ...base, kind: "forgejo", token: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === "baseUrl");
+      expect(issue?.message).toBe("This provider kind needs a base URL.");
+    }
+  });
+
+  it("rejects an unknown kind", () => {
+    expect(
+      userProviderEditSchema.safeParse({ ...base, kind: "bitbucket", token: "" }).success,
+    ).toBe(false);
+  });
 
   it("accepts an empty token, meaning keep the current one", () => {
     expect(userProviderEditSchema.safeParse({ ...base, token: "" }).success).toBe(true);

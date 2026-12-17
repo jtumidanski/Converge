@@ -6,7 +6,8 @@ import {
   type ListDocument,
   type Resource,
 } from "@/types/api/jsonapi";
-import type { ProviderKind, UserProvider } from "@/types/models/auth";
+import type { UserProvider } from "@/types/models/auth";
+import type { ProviderKind } from "@/types/models/provider";
 
 type UserProviderResource = Resource<"userProviders", Omit<UserProvider, "id">>;
 

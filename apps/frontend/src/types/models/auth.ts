@@ -1,3 +1,5 @@
+import type { ProviderKind } from "@/types/models/provider";
+
 export type AuthModeName = "standalone" | "hosted";
 
 export interface AuthMode {
@@ -11,8 +13,6 @@ export interface CurrentUser {
   createdAt: string;
   providerCount: number;
 }
-
-export type ProviderKind = "github" | "gitlab";
 
 export interface UserProvider {
   id: string;

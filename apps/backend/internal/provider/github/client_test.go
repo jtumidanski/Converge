@@ -197,11 +197,15 @@ func TestAuthorizeGitUsesEnvOnly(t *testing.T) {
 	srv, _ := newServer(t)
 	c := newClient(t, srv)
 	repo, _ := c.GetRepository(context.Background(), "atlas/server")
+	// The fixture repository reports a github.com clone URL, so authorize it
+	// with a client configured for that origin; the httptest client's base
+	// URL is a different origin and is (correctly) refused by AuthorizeGit.
+	gh := New("gh", "GitHub", "https://api.github.com", config.NewSecret("ghp_test"), nil, nil)
 	spec := gitx.Spec{Args: []string{"fetch"}}
-	if err := c.AuthorizeGit(repo, &spec); err != nil {
+	if err := gh.AuthorizeGit(repo, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Env) != 3 || spec.Env[1] != "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader" {
+	if len(spec.Env) != 5 || spec.Env[1] != "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader" || spec.Env[3] != "GIT_CONFIG_KEY_1=http.followRedirects" || spec.Env[4] != "GIT_CONFIG_VALUE_1=false" {
 		t.Errorf("env = %v", spec.Env)
 	}
 	for _, a := range spec.Args {

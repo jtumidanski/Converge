@@ -174,8 +174,12 @@ func TestGetChangeCommitsAndAuth(t *testing.T) {
 	if _, err := c.GetChange(context.Background(), repo, 401); !errors.Is(err, provider.ErrAuth) || strings.Contains(err.Error(), "glpat") {
 		t.Errorf("auth: %v", err)
 	}
+	// The fixture project reports a gitlab.company.com clone URL, so authorize
+	// it with a client configured for that origin; the httptest client's base
+	// URL is a different origin and is (correctly) refused by AuthorizeGit.
+	gl := New("gitlab-work", "GitLab Work", "https://gitlab.company.com", config.NewSecret("glpat-test"), nil)
 	spec := gitx.Spec{}
-	if err := c.AuthorizeGit(repo, &spec); err != nil || len(spec.Env) != 3 || spec.Env[1] != "GIT_CONFIG_KEY_0=http.https://gitlab.company.com/.extraheader" {
+	if err := gl.AuthorizeGit(repo, &spec); err != nil || len(spec.Env) != 5 || spec.Env[1] != "GIT_CONFIG_KEY_0=http.https://gitlab.company.com/.extraheader" || spec.Env[3] != "GIT_CONFIG_KEY_1=http.followRedirects" || spec.Env[4] != "GIT_CONFIG_VALUE_1=false" {
 		t.Errorf("authorize: %v %v", err, spec.Env)
 	}
 }

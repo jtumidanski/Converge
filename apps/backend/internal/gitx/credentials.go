@@ -26,8 +26,12 @@ func CredentialEnv(cloneURL, user, token string) ([]string, error) {
 		return nil, fmt.Errorf("%w: credential user and token are required", ErrInvalid)
 	}
 	return []string{
-		"GIT_CONFIG_COUNT=1",
+		"GIT_CONFIG_COUNT=2",
 		fmt.Sprintf("GIT_CONFIG_KEY_0=http.%s://%s/.extraheader", u.Scheme, u.Host),
 		"GIT_CONFIG_VALUE_0=Authorization: Basic " + BasicAuthBlob(user, token),
+		// Never follow redirects: a vetted host must not be able to bounce
+		// git to an internal address (SSRF guard bypass).
+		"GIT_CONFIG_KEY_1=http.followRedirects",
+		"GIT_CONFIG_VALUE_1=false",
 	}, nil
 }

@@ -24,7 +24,7 @@ Conflicts and dependencies on unselected work are reported, never guessed around
 ## Requirements
 
 - git 2.45 or newer on `PATH` (the packaged container image ships alpine
-  3.22's git, 2.49.1)
+  3.25's git, 2.56.1)
 - Go 1.26+ and Node 22 to build from source
 - Docker to run the packaged image
 - `make dev` specifically requires bash 5.1+ (it uses `wait -n` on two PIDs).
@@ -71,8 +71,8 @@ Named instances use `PROVIDERS__<NAME>__<KEY>`, where `<NAME>` matches
 
 | Key | Required | Meaning |
 |---|---|---|
-| `TYPE` | yes | `github` or `gitlab` |
-| `BASE_URL` | GitHub: no (default `https://api.github.com`); GitLab: yes | API base URL. For GitLab this is the instance root; `/api/v4` is appended. |
+| `TYPE` | yes | `github`, `gitlab`, `forgejo`, or `gitea` |
+| `BASE_URL` | GitHub: no (default `https://api.github.com`); GitLab, Forgejo, Gitea: yes | API base URL. For GitLab this is the instance root; `/api/v4` is appended. Forgejo/Gitea: required, the instance root (sub-path allowed, e.g. `https://example.com/forgejo`); `/api/v1` is appended — do not include it. |
 | `TOKEN` | yes | Personal or project access token |
 | `DISPLAY_NAME` | no | Human label; defaults to the title-cased name |
 
@@ -86,7 +86,21 @@ PROVIDERS__GITLAB_WORK__TYPE=gitlab
 PROVIDERS__GITLAB_WORK__BASE_URL=https://gitlab.example.com
 PROVIDERS__GITLAB_WORK__TOKEN=glpat-xxx
 PROVIDERS__GITLAB_WORK__DISPLAY_NAME=GitLab Work
+
+PROVIDERS__HOME__TYPE=forgejo
+PROVIDERS__HOME__BASE_URL=https://git.example.com
+PROVIDERS__HOME__TOKEN=...
+PROVIDERS__HOME__DISPLAY_NAME=Home Forgejo
 ```
+
+#### Forgejo and Gitea token scopes
+
+A Forgejo or Gitea access token needs `read:repository` (repositories,
+branches, pull requests, and their commits) and `read:user` (listing the
+repositories the token's user can access, including repositories of
+organisations the user belongs to). A token with exactly these two scopes was
+verified against a live Forgejo instance; if a screen returns a permission
+error, check the token scopes first.
 
 Startup fails with a message naming the offending variable, never its value,
 when a provider is misconfigured, no provider is configured, git is missing, or
@@ -94,6 +108,47 @@ a storage root cannot be created.
 
 Tokens never appear in logs, API responses, `session.json`, git command lines,
 or the mirror's remote URL.
+
+### Private certificate authorities
+
+A Forgejo or Gitea instance behind a private or self-signed CA must be trusted
+by two consumers: Converge's own HTTP client (Go) and `git` (libcurl with
+OpenSSL). TLS verification is never disabled. Setting only `SSL_CERT_DIR` is
+not reliable for git, because libcurl's compiled-in CA bundle path may take
+precedence and OpenSSL directories also need hashed link names.
+
+**Recipe 1: derived image (recommended).** Add your CA to the system bundle
+that both Go and libcurl read:
+
+```Dockerfile
+FROM <converge image>
+USER root
+COPY my-ca.crt /usr/local/share/ca-certificates/my-ca.crt
+RUN update-ca-certificates
+USER converge
+```
+
+Nothing else is needed. This is a build step because the image runs as the
+non-root `converge` user, which cannot run `update-ca-certificates` at
+container start.
+
+**Recipe 2: mount a combined bundle (no rebuild).** Build `bundle.pem` as the
+image's `/etc/ssl/certs/ca-certificates.crt` followed by your CA certificate,
+mount it read-only, and set **both** variables:
+
+```dotenv
+SSL_CERT_FILE=/certs/bundle.pem
+GIT_SSL_CAINFO=/certs/bundle.pem
+```
+
+`SSL_CERT_FILE` covers Go and `GIT_SSL_CAINFO` covers git. Converge forwards
+only `GIT_SSL_CAINFO` and `GIT_SSL_CAPATH` into git's otherwise isolated
+environment. The file must be the combined bundle, not your CA alone:
+`SSL_CERT_FILE` replaces Go's default certificate file, so a CA-only file would
+make every other provider (GitHub, GitLab) fail certificate verification.
+
+Both recipes have been verified end to end (repository browsing, HTTPS clone,
+and a combined review) against a Forgejo instance behind a private CA.
 
 ### Security posture
 
@@ -119,7 +174,8 @@ Adds per-user accounts, a login session with an HttpOnly cookie, and per-user
 provider configuration stored encrypted in a small SQLite database.
 `PROVIDERS__*` is ignored in this mode (a single startup `WARN` names the
 ignored variables, never their values) — each user configures their own
-providers after registering.
+providers after registering. The provider kinds are GitHub, GitLab, Forgejo,
+and Gitea.
 
 **Hosted mode requires a cgo-enabled build.** The SQLite driver
 (`mattn/go-sqlite3`) is cgo. The Docker image is built with cgo and supports
@@ -151,6 +207,28 @@ unreadable, requiring every user to re-enter theirs.
 | `CONVERGE_TRUSTED_PROXY` | `false` | Honour `X-Forwarded-For` for the per-IP login throttle; set `true` **only** when a proxy genuinely sits in front — otherwise any client can forge a fresh `X-Forwarded-For` value and sidestep the per-IP lockout entirely |
 | `LOGIN_SESSION_TTL_HOURS` | `720` | Absolute login session lifetime |
 | `LOGIN_SESSION_IDLE_HOURS` | `168` | Login session lifetime since last use |
+| `CONVERGE_PROVIDER_ALLOWED_HOSTS` | *(empty)* | Comma-separated hosts, each optionally `host:port`, exempt from the internal-address block below. Exact, case-insensitive match; no wildcards, schemes or paths |
+
+**Internal provider addresses are blocked.** In hosted mode users type their
+own provider base URLs and the server sends authenticated requests to them,
+so hosted mode refuses provider traffic to loopback, private (RFC 1918 and
+`fc00::/7`), link-local (unicast and multicast, including `169.254.169.254`),
+unspecified and CGNAT (`100.64.0.0/10`) addresses, IPv4 and IPv6, including
+IPv4-mapped IPv6 forms. Saving a provider whose host is such an address, or
+resolves only to such addresses, is rejected; and every API connection is
+checked again after DNS resolution, so a host that later resolves internally
+is still refused (when an HTTP(S) proxy is configured through the
+environment, that connect-time check sees only the proxy, so destinations are
+vetted only at registration). **A forge on your LAN or inside your cluster (for example a
+self-hosted Forgejo) must be listed** in `CONVERGE_PROVIDER_ALLOWED_HOSTS`:
+an entry `forge.lan` allows every port on that host, `forge.lan:3000` allows
+only that port. Git clones do not pass through this connect-time check; they
+are pinned to the provider's base-URL host, which was vetted when it was
+saved, and git is configured not to follow HTTP redirects, so the remaining gap
+is DNS rebinding: a host whose DNS changes to an internal address between
+registration or the API calls and the clone. When an HTTP(S) proxy is configured
+through the environment, provider connections go to the proxy, so a proxy on
+an internal address must itself be listed.
 
 **Registration is open.** Anyone who can reach `POST /api/auth/register` can
 create an account — there is no invite flow, no approval step, and no
@@ -226,6 +304,9 @@ export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use 22
   whose branch was long-lived can produce a conflict that the original merge did
   not have. Diagnostics name the strategy and source commit so this is
   identifiable.
+- **Forgejo and Gitea.** Repositories using the SHA-256 object format are
+  unsupported. The instance's `[api] MAX_RESPONSE_ITEMS` must be at least 50
+  (the default).
 - Open PRs/MRs, inline comments, approvals, and side-by-side provenance are out
   of scope.
 
@@ -233,4 +314,5 @@ export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use 22
 
 `docs/manual-checklist.md` lists the real-provider scenarios to run before a
 release: GitHub squash, merge-commit, and rebase PRs; GitLab squash, merge, and
-fast-forward MRs; plus a token-leak sweep.
+fast-forward MRs; Forgejo/Gitea merge-commit and rebase PRs over a private CA;
+plus a token-leak sweep.

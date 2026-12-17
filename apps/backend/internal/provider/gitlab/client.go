@@ -265,6 +265,9 @@ func (c *Client) GetChangeCommits(ctx context.Context, repo provider.Repository,
 func (c *Client) CloneURL(repo provider.Repository) string { return repo.CloneURL() }
 
 func (c *Client) AuthorizeGit(repo provider.Repository, spec *gitx.Spec) error {
+	if err := provider.CheckCloneOrigin(provider.KindGitLab, c.baseURL, repo.CloneURL()); err != nil {
+		return err
+	}
 	env, err := gitx.CredentialEnv(repo.CloneURL(), provider.GitUser(provider.KindGitLab), c.token.Reveal())
 	if err != nil {
 		return err

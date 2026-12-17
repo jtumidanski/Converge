@@ -78,12 +78,12 @@ func Last4(token string) string {
 
 // NormalizeBaseURL validates and normalises a provider base URL exactly as
 // config.buildProvider does (FR-5.2): absolute http(s), trailing slash
-// stripped, defaulting for github and required for gitlab.
+// stripped, defaulting for github and required for every other kind.
 func NormalizeBaseURL(kind config.Kind, raw string) (string, error) {
 	base := strings.TrimSpace(raw)
 	if base == "" {
-		if kind == config.KindGitLab {
-			return "", fmt.Errorf("auth: base url is required for gitlab providers: %w", ErrInvalidInput)
+		if kind.RequiresBaseURL() {
+			return "", fmt.Errorf("auth: base url is required for %s providers: %w", kind, ErrInvalidInput)
 		}
 		base = defaultGitHubBaseURL
 	}

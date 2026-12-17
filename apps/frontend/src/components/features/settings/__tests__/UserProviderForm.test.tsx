@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { errorDoc, http, HttpResponse, oneDoc, server } from "@/test/server";
 import { renderWithProviders } from "@/test/render";
 import { UserProviderForm } from "@/components/features/settings/UserProviderForm";
@@ -239,5 +239,97 @@ describe("UserProviderForm kind field", () => {
       />,
     );
     expect(screen.getByRole("combobox", { name: "Kind" })).toHaveTextContent("GitLab");
+  });
+
+  describe("with Radix pointer-capture stubs", () => {
+    const stubbed = ["hasPointerCapture", "setPointerCapture", "releasePointerCapture"] as const;
+    beforeEach(() => {
+      // Radix Select needs these jsdom gaps filled to open; restored afterwards.
+      Element.prototype.hasPointerCapture = vi.fn(() => false);
+      Element.prototype.setPointerCapture = vi.fn();
+      Element.prototype.releasePointerCapture = vi.fn();
+    });
+    afterEach(() => {
+      for (const name of stubbed) {
+        delete (Element.prototype as unknown as Record<string, unknown>)[name];
+      }
+    });
+
+    it("lists GitHub, GitLab, Forgejo and Gitea", async () => {
+      renderWithProviders(
+        <UserProviderForm mode="create" onSubmitted={vi.fn()} onCancel={vi.fn()} />,
+      );
+      await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
+      const options = await screen.findAllByRole("option");
+      expect(options.map((o) => o.textContent)).toEqual(["GitHub", "GitLab", "Forgejo", "Gitea"]);
+    });
+
+    it("clears the GitHub default base URL when the kind changes, forcing a real one", async () => {
+      const onSubmitted = vi.fn();
+      renderWithProviders(
+        <UserProviderForm
+          mode="edit"
+          provider={providerFixture({ baseUrl: "https://api.github.com" })}
+          onSubmitted={onSubmitted}
+          onCancel={vi.fn()}
+        />,
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("combobox", { name: "Kind" }));
+      await user.click(await screen.findByRole("option", { name: "Forgejo" }));
+      expect((screen.getByLabelText("Base URL") as HTMLInputElement).value).toBe("");
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText(/base url/i, { selector: "p" })).toBeInTheDocument();
+      expect(onSubmitted).not.toHaveBeenCalled();
+    });
+
+    it("keeps a user-typed base URL when the kind changes", async () => {
+      renderWithProviders(
+        <UserProviderForm
+          mode="edit"
+          provider={providerFixture({ kind: "gitlab", baseUrl: "https://gitlab.example.com" })}
+          onSubmitted={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("combobox", { name: "Kind" }));
+      await user.click(await screen.findByRole("option", { name: "Forgejo" }));
+      expect((screen.getByLabelText("Base URL") as HTMLInputElement).value).toBe(
+        "https://gitlab.example.com",
+      );
+    });
+  });
+
+  it("shows the forgejo placeholder and helper text", () => {
+    renderWithProviders(
+      <UserProviderForm
+        mode="edit"
+        provider={providerFixture({ kind: "forgejo", baseUrl: "https://git.example.com" })}
+        onSubmitted={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Base URL")).toHaveAttribute(
+      "placeholder",
+      "https://git.example.com",
+    );
+    expect(screen.getByText("Instance root; /api/v1 is added automatically.")).toBeInTheDocument();
+  });
+
+  it("keeps the gitlab placeholder and no helper text", () => {
+    renderWithProviders(
+      <UserProviderForm
+        mode="edit"
+        provider={providerFixture({ kind: "gitlab", baseUrl: "https://gitlab.example.com" })}
+        onSubmitted={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Base URL")).toHaveAttribute(
+      "placeholder",
+      "https://gitlab.example.com",
+    );
+    expect(screen.queryByText(/is added automatically/)).not.toBeInTheDocument();
   });
 });

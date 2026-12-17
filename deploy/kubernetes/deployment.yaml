@@ -78,6 +78,12 @@ spec:
             # The per-user threshold (5 failures) still works as intended.
             - name: CONVERGE_TRUSTED_PROXY
               value: "true"
+            # Hosted mode refuses provider base URLs on loopback, private,
+            # link-local and CGNAT addresses. A forge reachable only on the
+            # LAN or inside the cluster must be listed here (host or
+            # host:port, comma-separated, no scheme). Example value only:
+            # - name: CONVERGE_PROVIDER_ALLOWED_HOSTS
+            #   value: "forgejo.lan,git.internal:3000"
             - name: LOG_FORMAT
               value: "json"
             - name: CONVERGE_SECRET_KEY

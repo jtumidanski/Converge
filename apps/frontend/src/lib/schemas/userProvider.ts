@@ -8,7 +8,9 @@ const slug = z
     "1 to 32 characters of lowercase letters, digits and hyphens, starting with a letter or digit.",
   );
 
-const kind = z.enum(["github", "gitlab"]);
+const BASE_URL_REQUIRED = "This provider kind needs a base URL.";
+
+const kind = z.enum(["github", "gitlab", "forgejo", "gitea"]);
 
 /** Mirrors the backend base-URL rule (FR-5.2). */
 const baseUrl = z
@@ -25,7 +27,7 @@ const providerFields = {
 export const userProviderCreateSchema = z
   .object({ ...providerFields, token: z.string().min(1, "A token is required.") })
   .refine((v) => v.kind === "github" || v.baseUrl !== "", {
-    message: "A GitLab provider needs a base URL.",
+    message: BASE_URL_REQUIRED,
     path: ["baseUrl"],
   });
 export type UserProviderCreateFormData = z.infer<typeof userProviderCreateSchema>;
@@ -44,7 +46,7 @@ export const userProviderEditSchema = z
     token: z.string(),
   })
   .refine((v) => v.kind === "github" || v.baseUrl !== "", {
-    message: "A GitLab provider needs a base URL.",
+    message: BASE_URL_REQUIRED,
     path: ["baseUrl"],
   });
 export type UserProviderEditFormData = z.infer<typeof userProviderEditSchema>;

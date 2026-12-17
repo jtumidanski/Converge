@@ -20,8 +20,10 @@ import {
   type UserProviderCreateFormData,
   type UserProviderEditFormData,
 } from "@/lib/schemas/userProvider";
+import { PROVIDER_KIND_LABELS } from "@/lib/strings";
 import type { UserProviderPatch } from "@/services/api/userProviders";
-import type { ProviderKind, UserProvider } from "@/types/models/auth";
+import type { UserProvider } from "@/types/models/auth";
+import type { ProviderKind } from "@/types/models/provider";
 
 interface UserProviderFormProps {
   mode: "create" | "edit";
@@ -101,6 +103,7 @@ function UserProviderFormBody({
   tokenError,
   rootError,
 }: UserProviderFormBodyProps) {
+  const isForgejoFamily = kind === "forgejo" || kind === "gitea";
   return (
     <form
       className="flex flex-col gap-4 rounded-md border border-border p-4"
@@ -130,8 +133,13 @@ function UserProviderFormBody({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="github">GitHub</SelectItem>
-            <SelectItem value="gitlab">GitLab</SelectItem>
+            {(Object.entries(PROVIDER_KIND_LABELS) as [ProviderKind, string][]).map(
+              ([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ),
+            )}
           </SelectContent>
         </Select>
       </div>
@@ -141,10 +149,15 @@ function UserProviderFormBody({
         </label>
         <Input
           id="provider-base-url"
-          placeholder="https://gitlab.example.com"
+          placeholder={isForgejoFamily ? "https://git.example.com" : "https://gitlab.example.com"}
           aria-invalid={!!baseUrlError}
           {...baseUrlField}
         />
+        {isForgejoFamily ? (
+          <p className="text-sm text-muted-foreground">
+            Instance root; /api/v1 is added automatically.
+          </p>
+        ) : null}
         {baseUrlError ? <p className="text-sm text-destructive">{baseUrlError}</p> : null}
       </div>
       <div className="flex flex-col gap-1.5">
@@ -181,6 +194,17 @@ function UserProviderFormBody({
   );
 }
 
+const GITHUB_DEFAULT_BASE_URL = "https://api.github.com";
+
+/**
+ * isGithubDefaultBaseUrl reports whether baseUrl is still GitHub's default.
+ * On leaving GitHub such a URL is cleared so the schema demands a real one; a
+ * URL the user typed is left alone.
+ */
+function isGithubDefaultBaseUrl(baseUrl: string): boolean {
+  return baseUrl.replace(/\/+$/, "") === GITHUB_DEFAULT_BASE_URL;
+}
+
 function CreateUserProviderForm({ onSubmitted, onCancel }: FormShellProps) {
   const create = useCreateUserProvider();
   const {
@@ -188,6 +212,7 @@ function CreateUserProviderForm({ onSubmitted, onCancel }: FormShellProps) {
     handleSubmit,
     setError,
     setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<UserProviderCreateFormData>({
@@ -233,7 +258,12 @@ function CreateUserProviderForm({ onSubmitted, onCancel }: FormShellProps) {
       baseUrlField={register("baseUrl")}
       tokenField={register("token")}
       kind={kind}
-      onKindChange={(kind) => setValue("kind", kind, { shouldValidate: true })}
+      onKindChange={(kind) => {
+        if (kind !== "github" && isGithubDefaultBaseUrl(getValues("baseUrl"))) {
+          setValue("baseUrl", "");
+        }
+        setValue("kind", kind, { shouldValidate: true });
+      }}
       tokenPlaceholder="Access token"
       displayNameError={errors.displayName?.message}
       baseUrlError={errors.baseUrl?.message}
@@ -254,6 +284,7 @@ function EditUserProviderForm({
     handleSubmit,
     setError,
     setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<UserProviderEditFormData>({
@@ -307,7 +338,12 @@ function EditUserProviderForm({
       baseUrlField={register("baseUrl")}
       tokenField={register("token")}
       kind={kind}
-      onKindChange={(kind) => setValue("kind", kind, { shouldValidate: true })}
+      onKindChange={(kind) => {
+        if (kind !== "github" && isGithubDefaultBaseUrl(getValues("baseUrl"))) {
+          setValue("baseUrl", "");
+        }
+        setValue("kind", kind, { shouldValidate: true });
+      }}
       tokenPlaceholder="Leave blank to keep the current token"
       displayNameError={errors.displayName?.message}
       baseUrlError={errors.baseUrl?.message}

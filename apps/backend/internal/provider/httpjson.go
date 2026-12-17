@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 )
 
 // DoJSON performs req, maps non-2xx statuses to *StatusError, and decodes JSON into out.
 func DoJSON(ctx context.Context, client *http.Client, req *http.Request, out any) (http.Header, error) {
-	//nolint:gosec // G704: req is built by callers from the configured provider BaseURL and fixed API paths, not from user-supplied URLs
+	//nolint:gosec // G704: req is built from the provider BaseURL plus fixed API paths. In standalone mode the operator sets BaseURL; in hosted mode it is user-supplied, and internal/app gives this client a netguard transport that refuses internal addresses at connect time unless allowlisted.
 	resp, err := client.Do(req.WithContext(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", req.Method, req.URL.Path, ErrUnavailable)
@@ -26,4 +27,11 @@ func DoJSON(ctx context.Context, client *http.Client, req *http.Request, out any
 		}
 	}
 	return resp.Header, nil
+}
+
+var linkNextRe = regexp.MustCompile(`<[^>]+>;\s*rel="next"`)
+
+// HasNextLink reports whether the Link header advertises a rel="next" page.
+func HasNextLink(h http.Header) bool {
+	return linkNextRe.MatchString(h.Get("Link"))
 }

@@ -1,7 +1,9 @@
 import { CommandInput } from "@/components/ui/command";
-import { strings } from "@/lib/strings";
+import { repositorySearchPlaceholder } from "@/lib/strings";
+import type { Provider } from "@/types/models/provider";
 
 interface RepositorySearchProps {
+  provider: Provider | undefined;
   value: string;
   onChange: (value: string) => void;
   onEnter: () => void;
@@ -12,10 +14,13 @@ interface RepositorySearchProps {
  * the results list through cmdk's roving focus rather than a hand-rolled
  * listbox. onEnter only fires when cmdk did not already consume the key.
  */
-export function RepositorySearch({ value, onChange, onEnter }: RepositorySearchProps) {
+export function RepositorySearch({ provider, value, onChange, onEnter }: RepositorySearchProps) {
   return (
     <CommandInput
-      placeholder={strings.searchRepositoriesPlaceholder}
+      placeholder={repositorySearchPlaceholder(
+        provider?.attributes.kind,
+        provider?.attributes.baseUrl,
+      )}
       value={value}
       onValueChange={onChange}
       onKeyDown={(event) => {
