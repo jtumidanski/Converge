@@ -207,6 +207,25 @@ unreadable, requiring every user to re-enter theirs.
 | `CONVERGE_TRUSTED_PROXY` | `false` | Honour `X-Forwarded-For` for the per-IP login throttle; set `true` **only** when a proxy genuinely sits in front — otherwise any client can forge a fresh `X-Forwarded-For` value and sidestep the per-IP lockout entirely |
 | `LOGIN_SESSION_TTL_HOURS` | `720` | Absolute login session lifetime |
 | `LOGIN_SESSION_IDLE_HOURS` | `168` | Login session lifetime since last use |
+| `CONVERGE_PROVIDER_ALLOWED_HOSTS` | *(empty)* | Comma-separated hosts, each optionally `host:port`, exempt from the internal-address block below. Exact, case-insensitive match; no wildcards, schemes or paths |
+
+**Internal provider addresses are blocked.** In hosted mode users type their
+own provider base URLs and the server sends authenticated requests to them,
+so hosted mode refuses provider traffic to loopback, private (RFC 1918 and
+`fc00::/7`), link-local (unicast and multicast, including `169.254.169.254`),
+unspecified and CGNAT (`100.64.0.0/10`) addresses, IPv4 and IPv6, including
+IPv4-mapped IPv6 forms. Saving a provider whose host is such an address, or
+resolves only to such addresses, is rejected; and every API connection is
+checked again after DNS resolution, so a host that later resolves internally
+is still refused. **A forge on your LAN or inside your cluster (for example a
+self-hosted Forgejo) must be listed** in `CONVERGE_PROVIDER_ALLOWED_HOSTS`:
+an entry `forge.lan` allows every port on that host, `forge.lan:3000` allows
+only that port. Git clones do not pass through this connect-time check; they
+are pinned to the provider's base-URL host, which was vetted when it was
+saved, so the remaining gap is a host whose DNS changes to an internal address
+between the API calls and the clone. When an HTTP(S) proxy is configured
+through the environment, provider connections go to the proxy, so a proxy on
+an internal address must itself be listed.
 
 **Registration is open.** Anyone who can reach `POST /api/auth/register` can
 create an account — there is no invite flow, no approval step, and no

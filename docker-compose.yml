@@ -43,6 +43,8 @@ volumes:
 #       CONVERGE_MODE: hosted
 #       CONVERGE_SECRET_KEY: ${CONVERGE_SECRET_KEY}
 #       CONVERGE_DATABASE_PATH: /data/db/converge.db
+#       # Required for a forge on a private/internal address (README "hosted").
+#       # CONVERGE_PROVIDER_ALLOWED_HOSTS: forgejo.lan,git.internal:3000
 #     ports:
 #       - "${APP_PORT:-8080}:${APP_PORT:-8080}"
 #     volumes:
