@@ -148,8 +148,12 @@ func (c *Client) GetChangeCommits(ctx context.Context, repo provider.Repository,
 // CloneURL returns the repository's HTTPS clone URL.
 func (c *Client) CloneURL(repo provider.Repository) string { return repo.CloneURL() }
 
-// AuthorizeGit injects the token through GIT_CONFIG_* env, scoped to the clone host.
+// AuthorizeGit injects the token through GIT_CONFIG_* env, scoped to the clone
+// host, after checking that host against the configured base URL.
 func (c *Client) AuthorizeGit(repo provider.Repository, spec *gitx.Spec) error {
+	if err := provider.CheckCloneOrigin(c.kind, c.baseURL, repo.CloneURL()); err != nil {
+		return err
+	}
 	user := provider.GitUser(c.kind)
 	env, err := gitx.CredentialEnv(repo.CloneURL(), user, c.token.Reveal())
 	if err != nil {
