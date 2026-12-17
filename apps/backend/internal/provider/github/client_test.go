@@ -205,7 +205,7 @@ func TestAuthorizeGitUsesEnvOnly(t *testing.T) {
 	if err := gh.AuthorizeGit(repo, &spec); err != nil {
 		t.Fatal(err)
 	}
-	if len(spec.Env) != 3 || spec.Env[1] != "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader" {
+	if len(spec.Env) != 5 || spec.Env[1] != "GIT_CONFIG_KEY_0=http.https://github.com/.extraheader" || spec.Env[3] != "GIT_CONFIG_KEY_1=http.followRedirects" || spec.Env[4] != "GIT_CONFIG_VALUE_1=false" {
 		t.Errorf("env = %v", spec.Env)
 	}
 	for _, a := range spec.Args {

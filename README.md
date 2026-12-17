@@ -217,13 +217,16 @@ unspecified and CGNAT (`100.64.0.0/10`) addresses, IPv4 and IPv6, including
 IPv4-mapped IPv6 forms. Saving a provider whose host is such an address, or
 resolves only to such addresses, is rejected; and every API connection is
 checked again after DNS resolution, so a host that later resolves internally
-is still refused. **A forge on your LAN or inside your cluster (for example a
+is still refused (when an HTTP(S) proxy is configured through the
+environment, that connect-time check sees only the proxy, so destinations are
+vetted only at registration). **A forge on your LAN or inside your cluster (for example a
 self-hosted Forgejo) must be listed** in `CONVERGE_PROVIDER_ALLOWED_HOSTS`:
 an entry `forge.lan` allows every port on that host, `forge.lan:3000` allows
 only that port. Git clones do not pass through this connect-time check; they
 are pinned to the provider's base-URL host, which was vetted when it was
-saved, so the remaining gap is a host whose DNS changes to an internal address
-between the API calls and the clone. When an HTTP(S) proxy is configured
+saved, and git is configured not to follow HTTP redirects, so the remaining gap
+is DNS rebinding: a host whose DNS changes to an internal address between
+registration or the API calls and the clone. When an HTTP(S) proxy is configured
 through the environment, provider connections go to the proxy, so a proxy on
 an internal address must itself be listed.
 

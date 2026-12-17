@@ -42,7 +42,11 @@ func TestTokenOnlyInHeaderAndGitConfig(t *testing.T) {
 		}
 	}
 	keyFound := false
+	redirectOff := false
 	for _, kv := range spec.Env {
+		if kv == "GIT_CONFIG_KEY_1=http.followRedirects" {
+			redirectOff = true
+		}
 		if strings.Contains(kv, secretToken) {
 			t.Fatalf("env leaks token verbatim: %q", kv)
 		}
@@ -52,6 +56,9 @@ func TestTokenOnlyInHeaderAndGitConfig(t *testing.T) {
 	}
 	if !keyFound {
 		t.Fatalf("missing extraheader key in %v", spec.Env)
+	}
+	if !redirectOff {
+		t.Fatalf("missing http.followRedirects key in %v", spec.Env)
 	}
 	blob := gitx.BasicAuthBlob("oauth2", secretToken)
 	var tok, bl bool
