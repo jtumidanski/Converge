@@ -45,7 +45,7 @@ spec:
           # registry.tumidanski is the self-hosted zot registry. It allows
           # anonymous pull, and every node already trusts the internal CA, so
           # no imagePullSecret is needed.
-          image: registry.tumidanski/jtumidanski/converge:9e9e51933313aec547e70b586b44344c9fdb9507
+          image: registry.tumidanski/jtumidanski/converge:4ae5e746654821794966991954628e0b1da3d3b5
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
