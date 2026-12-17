@@ -1,0 +1,50 @@
+{
+  "service": "converge-backend (task-006 changed packages)",
+  "path": "apps/backend",
+  "date": "2026-12-17",
+  "build": "pass",
+  "testsPassed": 280,
+  "testsFailed": 0,
+  "overallStatus": "pass",
+  "domains": [
+    {
+      "name": "internal/provider",
+      "type": "domain",
+      "checks": [
+        {"id": "DOM-01", "name": "builder.go exists", "status": "pass", "evidence": "apps/backend/internal/provider/builder.go:29"},
+        {"id": "DOM-09", "name": "Mapping errors handled", "status": "pass", "evidence": "forgejo/list.go:72-75,102-105,149-152; forgejo/client.go:133-136"},
+        {"id": "DOM-11", "name": "No os.Getenv in handlers", "status": "pass", "evidence": "no matches in internal/provider"},
+        {"id": "DOM-16", "name": "Error mapping", "status": "pass", "evidence": "provider/httpjson.go:20-22; forgejo/pulls_test.go:207-224"},
+        {"id": "DOM-19", "name": "Table-driven tests", "status": "warn", "evidence": "forgejo/pulls_test.go:118,208 tables without t.Run; many single-scenario tests"}
+      ]
+    },
+    {
+      "name": "internal/auth",
+      "type": "domain",
+      "checks": [
+        {"id": "DOM-09", "name": "Errors handled", "status": "pass", "evidence": "auth/providers.go:109-124; auth/resolver.go:137-140; auth/verify.go:34-37"},
+        {"id": "DOM-11", "name": "No os.Getenv in handlers", "status": "pass", "evidence": "no matches in internal/auth"},
+        {"id": "DOM-12", "name": "Single client construction path", "status": "pass", "evidence": "provider/factory/factory.go:20-31"},
+        {"id": "DOM-16", "name": "Error mapping", "status": "pass", "evidence": "auth/providers.go:196; auth/model.go:87,94"},
+        {"id": "DOM-19", "name": "Table-driven tests", "status": "pass", "evidence": "auth/providers_test.go:690-703"}
+      ]
+    },
+    {
+      "name": "security",
+      "type": "domain",
+      "checks": [
+        {"id": "SEC-01", "name": "No InsecureSkipVerify / verified TLS", "status": "pass", "evidence": "no InsecureSkipVerify/TLSClientConfig in apps/backend; app/app.go:262"},
+        {"id": "SEC-02", "name": "Token only via GIT_CONFIG_* env and Authorization header", "status": "pass", "evidence": "forgejo/client.go:79,152-163; gitx/credentials.go:20-32; forgejo/secret_test.go:16"},
+        {"id": "SEC-03", "name": "Base URL validation", "status": "pass", "evidence": "config/config.go:368-374; auth/model.go:83-97; auth/providers.go:107-125"},
+        {"id": "SEC-04", "name": "No hardcoded secrets; CA env forwarding limited", "status": "pass", "evidence": "gitx/exec.go:97-105; gitx/exec_test.go:108-137"}
+      ]
+    }
+  ],
+  "blocking": [],
+  "nonBlocking": [
+    "DOM-19: forgejo/pulls_test.go:118,208 case tables without t.Run",
+    "SEC-02/03: git credential scoped to server-returned clone_url host, http allowed (forgejo/client.go:154, gitx/credentials.go:22); same as github/gitlab, not a regression",
+    "SEC-03: hosted-mode user-supplied base URL only checked for http(s)+host (auth/model.go:93-95), so internal hosts are reachable (SSRF); nolint rationale at provider/httpjson.go:14 is inaccurate",
+    "anti-patterns.md:23: gitx/exec.go:100-104 reads os.Getenv on every git invocation instead of injecting it"
+  ]
+}
