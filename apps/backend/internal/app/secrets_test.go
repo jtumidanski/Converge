@@ -99,6 +99,9 @@ func TestNoSecretReachesTheLog(t *testing.T) {
 		"CONVERGE_MODE=hosted",
 		"CONVERGE_SECRET_KEY=" + masterKey,
 		"CONVERGE_DATABASE_PATH=" + filepath.Join(root, "hosted.db"),
+		// fakeUpstream listens on loopback, which hosted mode blocks unless
+		// the operator allowlists it.
+		"CONVERGE_PROVIDER_ALLOWED_HOSTS=" + strings.TrimPrefix(fakeUpstream.URL, "http://"),
 	}
 
 	r, w, err := os.Pipe()

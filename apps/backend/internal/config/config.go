@@ -3,14 +3,18 @@ package config
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Kind identifies a provider implementation.
@@ -103,6 +107,10 @@ type Config struct {
 	TrustedProxy    bool
 	LoginSessionTTL time.Duration
 	LoginIdleTTL    time.Duration
+	// ProviderAllowedHosts is CONVERGE_PROVIDER_ALLOWED_HOSTS, lower-cased:
+	// hosts (or host:port pairs) exempt from the hosted-mode block on
+	// internal provider addresses. Hosted mode only; nil means no exemptions.
+	ProviderAllowedHosts []string
 	// IgnoredProviderVars holds the names (never the values) of PROVIDERS__*
 	// variables present in hosted mode, so the caller can emit the single
 	// startup WARN that FR-1.3 requires.
@@ -295,7 +303,67 @@ func loadHosted(vars map[string]string, cfg *Config) error {
 	if cfg.LoginIdleTTL, err = durationVar(vars, "LOGIN_SESSION_IDLE_HOURS", 168, time.Hour); err != nil {
 		return err
 	}
+	if cfg.ProviderAllowedHosts, err = allowedHostsVar(vars, "CONVERGE_PROVIDER_ALLOWED_HOSTS"); err != nil {
+		return err
+	}
 	return nil
+}
+
+// allowedHostsVar parses a comma-separated list of hostnames, each optionally
+// host:port. Space around a comma is trimmed and empty items are skipped;
+// an entry that still contains whitespace, a scheme, a path, or a wildcard
+// is rejected, as is a host:port whose port is not 1-65535. Entries are
+// lower-cased because matching is case-insensitive.
+func allowedHostsVar(vars map[string]string, key string) ([]string, error) {
+	var out []string
+	for _, item := range strings.Split(vars[key], ",") {
+		entry := strings.ToLower(strings.TrimSpace(item))
+		if entry == "" {
+			continue
+		}
+		switch {
+		case strings.ContainsFunc(entry, unicode.IsSpace):
+			return nil, &Error{Variable: key, Reason: "entries must not contain whitespace"}
+		case strings.Contains(entry, "://"):
+			return nil, &Error{Variable: key, Reason: "entries are host or host:port, without a scheme"}
+		case strings.ContainsAny(entry, "/?#@"):
+			return nil, &Error{Variable: key, Reason: "entries are host or host:port, without a path"}
+		case strings.Contains(entry, "*"):
+			return nil, &Error{Variable: key, Reason: "wildcards are not supported"}
+		}
+		normalized, err := allowedHostEntry(entry)
+		if err != nil {
+			return nil, &Error{Variable: key, Reason: err.Error()}
+		}
+		out = append(out, normalized)
+	}
+	return out, nil
+}
+
+// allowedHostEntry canonicalises one entry: a bracketed or bare IPv6 literal
+// becomes its bare form, and host:port becomes net.JoinHostPort(host, port)
+// so it compares equal to the dialler's own address form.
+func allowedHostEntry(entry string) (string, error) {
+	host, port, err := net.SplitHostPort(entry)
+	if err != nil {
+		// No port. A bare IPv6 literal ("::1") lands here too ("too many
+		// colons"), as does a bracketed one without a port ("[::1]").
+		bare := strings.TrimSuffix(strings.TrimPrefix(entry, "["), "]")
+		if bare == "" || strings.ContainsAny(bare, "[]") {
+			return "", errors.New("entries are host or host:port")
+		}
+		if strings.Contains(bare, ":") {
+			if _, perr := netip.ParseAddr(bare); perr != nil {
+				return "", errors.New("entries are host or host:port")
+			}
+		}
+		return bare, nil
+	}
+	n, perr := strconv.Atoi(port)
+	if host == "" || perr != nil || n < 1 || n > 65535 {
+		return "", errors.New("entries are host or host:port with a port between 1 and 65535")
+	}
+	return net.JoinHostPort(host, port), nil
 }
 
 func loadProviders(env []string, required bool) ([]ProviderConfig, []string, error) {

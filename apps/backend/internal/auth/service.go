@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jtumidanski/converge/internal/identity"
+	"github.com/jtumidanski/converge/internal/netguard"
 )
 
 // hashConcurrency bounds simultaneous Argon2id operations.
@@ -52,11 +53,17 @@ const invalidCredentialsMessage = "The username or password is incorrect."
 
 // ServiceDeps are Service's collaborators.
 type ServiceDeps struct {
-	Store      *Store
-	Sealer     *Sealer
-	Throttle   *Throttle
-	Resolver   *ProviderResolver
-	Verifier   ProviderVerifier
+	Store    *Store
+	Sealer   *Sealer
+	Throttle *Throttle
+	Resolver *ProviderResolver
+	Verifier ProviderVerifier
+	// HostGuard vets a provider base URL when a configuration is created or
+	// its base URL is set, refusing hosts that resolve only to internal
+	// addresses unless the operator allowlisted them. internal/app always
+	// sets it in hosted mode; nil disables only this registration-time
+	// check, never the connect-time guard on the provider http.Client.
+	HostGuard  *netguard.HostGuard
 	Purger     Purger
 	Usage      ProviderUsage
 	Log        *slog.Logger

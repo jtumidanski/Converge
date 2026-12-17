@@ -2,8 +2,9 @@
 // encrypted per-user provider configuration, login throttling, and the
 // per-user provider registry resolver.
 //
-// It imports internal/db, internal/config, internal/identity, and
-// internal/provider (plus provider/factory and the clients it builds). It
+// It imports internal/db, internal/config, internal/identity,
+// internal/netguard, and internal/provider (plus provider/factory and the
+// clients it builds). It
 // must never import internal/review or internal/session: the cascade that
 // spans those stores reaches them through the Purger and ProviderUsage
 // collaborators instead (design §6).
